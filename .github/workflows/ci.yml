@@ -15,7 +15,10 @@ jobs:
     name: check (${{ matrix.cc }})
     steps:
       - uses: actions/checkout@v7
-      - name: Build and run the regression tests
+      - name: Build, with warnings as errors
+        # (the code has none: keep it so)
+        run: make CC=${{ matrix.cc }} CFLAGS="-O2 -Wall -Werror"
+      - name: Run the regression tests
         run: make CC=${{ matrix.cc }} check
       - name: Keep the test outputs if they differ
         if: failure()
@@ -37,13 +40,21 @@ jobs:
         run: dnf -y install git-core rpm-build rpmlint gcc make glibc-langpack-en
       - uses: actions/checkout@v7
       - name: Build the RPMs
+        shell: bash
         run: |
+          set -o pipefail
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           v=$(sed -n 's/^Version: *//p' mc6801-tools.spec)
           mkdir -p rpmbuild/SOURCES
           git archive --prefix="mc6801-tools-$v/" \
             -o "rpmbuild/SOURCES/mc6801-tools-$v.tar.gz" HEAD
-          rpmbuild -ba --define "_topdir $PWD/rpmbuild" mc6801-tools.spec
+          rpmbuild -ba --define "_topdir $PWD/rpmbuild" mc6801-tools.spec 2>&1 \
+            | tee rpmbuild.log
+      - name: No compiler warnings with Fedora's flags
+        run: |
+          if grep -E '^[^ ]+:[0-9]+:[0-9]+: warning:' rpmbuild.log; then
+            exit 1
+          fi
       - name: Check them with rpmlint
         run: |
           rpmlint rpmbuild/SRPMS/*.rpm rpmbuild/RPMS/*/*.rpm | tee rpmlint.out
