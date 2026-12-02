@@ -31,11 +31,10 @@ jobs:
     runs-on: ubuntu-latest
     container: fedora:latest
     name: rpm (Fedora)
-    env:
-      LC_ALL: C.UTF-8 # (the image has no en_US.UTF-8: rpmlint warned)
     steps:
       - name: Install the packaging tools
-        run: dnf -y install git-core rpm-build rpmlint gcc make
+        # (rpmlint parses the spec in en_US.UTF-8, which the image lacks)
+        run: dnf -y install git-core rpm-build rpmlint gcc make glibc-langpack-en
       - uses: actions/checkout@v7
       - name: Build the RPMs
         run: |
