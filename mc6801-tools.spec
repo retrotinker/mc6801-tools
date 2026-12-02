@@ -1,5 +1,5 @@
 Name:           mc6801-tools
-Version:        2.2.1
+Version:        2.2.2
 Release:        1%{?dist}
 Summary:        Assembler, linker and binary utilities for the Motorola MC6801
 
@@ -81,6 +81,15 @@ test -s demo-check/main.wav
 %doc doc/mc6801-tools-manual.pdf demo
 
 %changelog
+* Wed Dec 02 2026 John W. Linville <linville@tuxdriver.com> - 2.2.2-1
+- Update to 2.2.2: fixes from a review of bcc09's ld09 and objcopy09,
+  which share this code: ld01's LOC 15 definitions, empty script
+  sections, fill at the end of the data, forward references, ASSERTs
+  in a moved ONEPAGE, -d -i, -D0, imports of undefined symbols and
+  KEEP(*(COMMON)); objcopy01's data linked just after the text, -p,
+  -T moving the data, -T 0 and -D 0, $FFFF checks, long S0 names and
+  the default name
+
 * Thu Nov 12 2026 John W. Linville <linville@tuxdriver.com> - 2.2.1-1
 - Update to 2.2.1: ld01 leaves a ONEPAGE whose contents end exactly at
   the end of a page in that page (it moved them to the next page)
