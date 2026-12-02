@@ -58,7 +58,8 @@ See FORMATS.
 .BI \-T " textaddr"
 Load address of the text segment.
 The default is the value of
-.BR __btext .
+.BR __btext ;
+0 is an address too.
 The value is read like a C number: hexadecimal with a
 .B 0x
 or
@@ -83,9 +84,17 @@ This is the same as
 .BI \-D " dataaddr"
 Load address of the data segment, for formats that can place it
 separately.
-The default is the value of
-.BR __bdata ;
-if there are no symbols, the data segment follows the text segment.
+For data linked just after the text, the default is just after the
+text\(aqs load address, so it moves with
+.BR \-T ;
+the padding
+.BR ld01 (1)
+puts after the text (to 16 bytes) isn\(aqt written where the data was
+linked into it.
+For data linked apart from the text, the default is the value of
+.BR __bdata .
+Text or data that would go past $FFFF is an error, as are text and data
+that overlap.
 .TP
 .BI \-n " name"
 Name to store in the output.
@@ -96,8 +105,8 @@ the cassette file name for
 and
 .B wav
 (up to 8 characters, padded with spaces).
-The default is the output file name in upper case, including any
-directory and suffix, so it is usually best to give
+The default is the output file name in upper case, without its
+directory but with any suffix, so it is usually best to give
 .B \-n
 explicitly.
 .TP
@@ -112,7 +121,7 @@ text (above it or below it), write one image from the lower of their
 addresses to the end of the higher, the gap between them filled with
 zeros: each is then at its address's place, and the image loads at the
 lower address (the entry point is still the program's).
-Text and data that overlap, or span more than 64K, are an error.
+Text and data that span more than 64K are an error.
 .SH FORMATS
 The format name may be abbreviated to its first three letters.
 .TP

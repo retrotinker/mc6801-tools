@@ -1,0 +1,11 @@
+00001                   ; occode.s - for objcopy01's tests: code alone
+00002 0000              	LOC	0
+00003                   	ENTRY	ocstart
+00004 0000   86     01  ocstart	ldaa	#1
+00005 0002   39         	rts
+
+Symbols:
+ocstart                     0 0000 R N 
+
+00000 errors
+00000 warnings

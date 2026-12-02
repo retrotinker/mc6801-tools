@@ -33,8 +33,15 @@ enum output_formats {
 	WAV,		/* Color BASIC cassete WAV file */
 };
 
-unsigned int textaddr;
-unsigned int dataaddr;
+unsigned int textaddr;		/* where the code goes (-T, or where it was
+				   linked) */
+unsigned int dataaddr;		/* and the data (-D; or after the code, if it
+				   was linked there; or where it was linked) */
+int textaddr_set, dataaddr_set;	/* (-T 0 is an address) */
+unsigned int textsize;		/* the code's bytes: a_text, but for ld01's
+				   padding after it where the data goes */
+int oneblock;			/* the data straight after the code (or
+				   none) */
 unsigned int padoutput;
 char *objname;
 
@@ -160,14 +167,12 @@ FILE *flatten(FILE *ifd, struct exec *header)
 	FILE *tfd;
 	uint32_t tlo, thi, dlo, dhi, lo, hi, n;
 
-	tlo = textaddr ? textaddr : textstart;
-	thi = tlo + header->a_text;
-	dlo = dataaddr ? dataaddr : datastart;
-	dhi = dlo + header->a_data;
-	if (header->a_data == 0 || dlo == thi)
+	if (oneblock)
 		return ifd;		/* (nothing to fill) */
-	if (dlo < thi && tlo < dhi)
-		fatal("The code and the data overlap");
+	tlo = textaddr;
+	thi = tlo + textsize;
+	dlo = dataaddr;
+	dhi = dlo + header->a_data;
 	lo = tlo < dlo ? tlo : dlo;
 	hi = thi > dhi ? thi : dhi;
 	if (hi - lo > 0x10000)
@@ -180,45 +185,33 @@ FILE *flatten(FILE *ifd, struct exec *header)
 			fatal("Error writing a temporary file");
 	if (fseek(ifd, A_TEXTPOS(*header), 0) < 0 || fseek(tfd, tlo - lo, 0) < 0)
 		fatal("Cannot seek to start of text");
-	write_file(ifd, tfd, header->a_text);
+	write_file(ifd, tfd, textsize);
 	if (fseek(ifd, A_DATAPOS(*header), 0) < 0 || fseek(tfd, dlo - lo, 0) < 0)
 		fatal("Cannot seek to start of data");
 	write_file(ifd, tfd, header->a_data);
 	rewind(tfd);
 
 	header->a_hdrlen = 0;		/* (the image starts the file) */
-	header->a_text = hi - lo;
+	header->a_text = textsize = hi - lo;
 	header->a_data = 0;
 	header->a_flags &= ~A_SEP;
 	textaddr = textstart = lo;
-	textend = datastart = hi;
-	dataaddr = 0;
+	textend = datastart = dataaddr = hi;
+	oneblock = 1;
 	return tfd;
 }
 
+/* the code's bytes, then the data's (one after the other: -p, for code
+   and data apart, makes one image of them first) */
 void raw_output(FILE *ifd, FILE *ofd, struct exec header)
 {
-	if (!textaddr)
-		textaddr = textstart;
-	if (!textend)
-		textend = textstart + header.a_text;
-	if (!dataaddr) {
-		if (header.a_flags & A_SEP)
-			dataaddr = datastart;
-		else
-			dataaddr = textend;
-	}
-
 	if (fseek(ifd, A_TEXTPOS(header), 0) < 0)
 		fatal("Cannot seek to start of text");
 
-	write_file(ifd, ofd, header.a_text);
+	write_file(ifd, ofd, textsize);
 
 	if (fseek(ifd, A_DATAPOS(header), 0) < 0)
 		fatal("Cannot seek to start of data");
-
-	if (padoutput && fseek(ofd, dataaddr - textaddr, 0) < 0)
-		fatal("Cannot seek to start of data in outfile");
 
 	write_file(ifd, ofd, header.a_data);
 }
@@ -248,23 +241,15 @@ void srec_output(FILE *ifd, FILE *ofd, struct exec header)
 {
 	unsigned int s1count;
 
-	if (!textaddr)
-		textaddr = textstart;
-	if (!textaddr)
+	if (!textaddr && !textaddr_set)
 		warning("SREC load address is zero (use -T)");
-	if (!dataaddr)
-		dataaddr = datastart;
-	if (!dataaddr && !(header.a_flags & A_SEP))
-		dataaddr = textaddr + header.a_text;
-	if (!dataaddr && header.a_data)
-		warning("SREC data load address is zero (use -D)");
 
 	srec_header(ofd, objname);
 
 	if (fseek(ifd, A_TEXTPOS(header), 0) < 0)
 		fatal("Cannot seek to start of text");
 
-	s1count = write_s1(ifd, ofd, header.a_text, textaddr);
+	s1count = write_s1(ifd, ofd, textsize, textaddr);
 
 	if (fseek(ifd, A_DATAPOS(header), 0) < 0)
 		fatal("Cannot seek to start of data");
@@ -297,21 +282,13 @@ void write_ihex(FILE *ifd, FILE *ofd, unsigned bsize, unsigned address)
 void ihex_output(FILE *ifd, FILE *ofd, struct exec header)
 {
 
-	if (!textaddr)
-		textaddr = textstart;
-	if (!textaddr)
+	if (!textaddr && !textaddr_set)
 		warning("IHEX load address is zero (use -T)");
-	if (!dataaddr)
-		dataaddr = datastart;
-	if (!dataaddr && !(header.a_flags & A_SEP))
-		dataaddr = textaddr + header.a_text;
-	if (!dataaddr && header.a_data)
-		warning("IHEX data load address is zero (use -D)");
 
 	if (fseek(ifd, A_TEXTPOS(header), 0) < 0)
 		fatal("Cannot seek to start of text");
 
-	write_ihex(ifd, ofd, header.a_text, textaddr);
+	write_ihex(ifd, ofd, textsize, textaddr);
 
 	if (fseek(ifd, A_DATAPOS(header), 0) < 0)
 		fatal("Cannot seek to start of data");
@@ -354,13 +331,10 @@ void cas_output(FILE *ifd, FILE *ofd, struct exec header)
 	int i, namelen;
 	uint8_t csum, blockdata[21];
 
-	if (!textaddr)
-		textaddr = textstart;
-	if (!textaddr)
+	if (!textaddr && !textaddr_set)
 		warning("Color BASIC executable load address is zero (use -T)");
 
-	if ((header.a_flags & A_SEP) &&
-	    (dataaddr || datastart != textend))
+	if (!oneblock)
 		fatal("Color BASIC does not support split text/data (-p fills the gap)");
 
 	blockdata[0] = 0x55;
@@ -401,7 +375,7 @@ void cas_output(FILE *ifd, FILE *ofd, struct exec header)
 	if (fseek(ifd, A_TEXTPOS(header), 0) < 0)
 		fatal("Cannot seek to start of text");
 
-	write_cas(ifd, ofd, header.a_text);
+	write_cas(ifd, ofd, textsize);
 
 	if (fseek(ifd, A_DATAPOS(header), 0) < 0)
 		fatal("Cannot seek to start of data");
@@ -503,13 +477,10 @@ void wav_output(FILE *ifd, FILE *ofd, struct exec header)
 	int i, namelen;
 	uint8_t csum, blockdata[21];
 
-	if (!textaddr)
-		textaddr = textstart;
-	if (!textaddr)
+	if (!textaddr && !textaddr_set)
 		warning("Color BASIC executable load address is zero (use -T)");
 
-	if ((header.a_flags & A_SEP) &&
-	    (dataaddr || datastart != textend))
+	if (!oneblock)
 		fatal("Color BASIC does not support split text/data (-p fills the gap)");
 
 	if (fwrite(wavhdr, 1, sizeof(wavhdr), ofd) != sizeof(wavhdr))
@@ -556,7 +527,7 @@ void wav_output(FILE *ifd, FILE *ofd, struct exec header)
 	if (fseek(ifd, A_TEXTPOS(header), 0) < 0)
 		fatal("Cannot seek to start of text");
 
-	write_wav(ifd, ofd, header.a_text);
+	write_wav(ifd, ofd, textsize);
 
 	if (fseek(ifd, A_DATAPOS(header), 0) < 0)
 		fatal("Cannot seek to start of data");
@@ -623,9 +594,11 @@ int main(int argc, char *argv[])
 			break;
 		case 'T':
 			textaddr = parse_addr(optarg, "Bad text address value");
+			textaddr_set = 1;
 			break;
 		case 'D':
 			dataaddr = parse_addr(optarg, "Bad data address value");
+			dataaddr_set = 1;
 			break;
 		case 'n':
 			objname = optarg;
@@ -663,13 +636,43 @@ int main(int argc, char *argv[])
 		fatal("Cannot open output file");
 
 	if (!objname) {
-		objname = argv[optind + 1];
+		/* (the output file's name, without its directory) */
+		objname = strrchr(argv[optind + 1], '/');
+		objname = objname ? objname + 1 : argv[optind + 1];
 		for (i = 0; i < strlen(objname); i++)
 			objname[i] = toupper(objname[i]);
 	}
 
+	/* where the code and the data go: the code's bytes are a_text, but
+	   for ld01's padding after it (to 16, with -d) where the data was
+	   linked (the padding is zeros); the data follows the code (it was
+	   linked there, or isn't apart), or is where it was linked, or at -D */
+	textsize = header.a_text;
+	if ((header.a_flags & A_SEP) && header.a_data &&
+	    datastart >= textstart && datastart < textstart + header.a_text) {
+		if (datastart < textend)
+			fatal("The code and the data overlap");
+		textsize = datastart - textstart;
+	}
+	if (!textaddr_set)
+		textaddr = textstart;
+	if (!dataaddr_set) {
+		if (!(header.a_flags & A_SEP) ||
+		    datastart == textstart + textsize)
+			dataaddr = textaddr + textsize;	/* (moved with it) */
+		else
+			dataaddr = datastart;
+	}
+	oneblock = header.a_data == 0 || dataaddr == textaddr + textsize;
+	if ((unsigned long)textaddr + textsize > 0x10000 ||
+	    (unsigned long)dataaddr + header.a_data > 0x10000)
+		fatal("The code or the data goes past $FFFF");
+	if (!oneblock && dataaddr < textaddr + textsize &&
+	    textaddr < dataaddr + header.a_data)
+		fatal("The code and the data overlap");
+
 	/* -p: one image, for a format of one block */
-	if (padoutput && (header.a_flags & A_SEP) &&
+	if (padoutput && !oneblock &&
 	    (outform == BINARY || outform == CAS || outform == WAV))
 		ifd = flatten(ifd, &header);
 

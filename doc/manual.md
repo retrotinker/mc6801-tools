@@ -1070,13 +1070,15 @@ and `cas` refuse such a program).
 The load addresses come from the `__btext` and `__bdata` symbols that
 the linker writes to the executable, so you don't normally need to
 give them. Use `-T` and `-D` to override them, or when the executable
-was linked with `ld01 -s` and has no symbol table. Addresses are
+was linked with `ld01 -s` and has no symbol table. Data linked just
+after the text moves with it when `-T` moves the text. Addresses are
 written the same way as for `ld01`: `0x434c` or `'$434c'` for
 hexadecimal, plain digits for decimal.
 
 The entry point is taken from the executable header. `-n` sets the name
 stored in S-record headers and cassette files (up to 8 characters for
-cassettes); without it, the output file name in upper case is used.
+cassettes); without it, the output file name in upper case, without
+its directory, is used.
 
 ```
 $ objcopy01 -O srec -n ROM rom.aout rom.s19

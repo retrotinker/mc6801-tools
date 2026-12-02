@@ -1,0 +1,9 @@
+Section         Address  Size     Load
+.text           00003000 00000010
+    00003000 0000000c ocdata.o(LOC0)
+.data           0000300c 00000003
+    0000300c 00000003 ocdata.o(LOC3)
+.bss            0000300f 00000000 (NOLOAD)
+
+              ocdata               ocstart  0  00003000  R N
+              ocdata                 ocdat  3  0000300c  r
