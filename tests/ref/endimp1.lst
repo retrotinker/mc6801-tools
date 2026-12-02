@@ -1,0 +1,13 @@
+00001                   ; endimp1.s - a library member that imports __end (which the default
+00002                   ; script defines), and that nothing refers to
+00003 0000              	LOC	0
+00004                   	EXPORT	unused
+00005                   	IMPORT	__end
+00006 0000   CE   0000> unused	ldx	#__end
+00007 0003   39         	rts
+
+Symbols:
+__end                       0 0000 R I unused                      0 0000 R E 
+
+00000 errors
+00000 warnings

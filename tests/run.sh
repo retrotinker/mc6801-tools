@@ -103,6 +103,29 @@ link err-onepage -S err-onepage.ld page.o
 # ($1080 to $10FF); a byte more, and it moves to the next one
 link fullpage	-M -S fullpage.ld fullpage.o
 link fullpage2	-M -S fullpage.ld fullpage2.o
+# from a review of bcc09's ld09, which shares this code (fixed): a
+# definition in counter 15 is where it is (dev86's "15 means any
+# segment" made it the importer's), in either order; an empty section
+# doesn't decide the a.out's text; fill at the end of the data is data;
+# a symbol used before it is assigned settles; an ASSERT in a ONEPAGE
+# that moves is checked where it ends up; -d -i writes the code, its
+# padding, then the data; -D0 is an address; a library member that only
+# imports __end (which the script defines) isn't linked; and
+# KEEP(*(COMMON)) keeps only modules with common blocks
+link l15	-M -T 0x1000 l15use.o l15def.o
+link l15r	-M -T 0x1000 l15def.o l15use.o
+"$OD" -n l15.out | grep -w last > l15.nm
+"$OD" -n l15r.out | grep -w last > l15r.nm
+link emptysec	-M -S emptysec.ld plain.o
+link fillend	-M -S fillend.ld plain.o
+link fwdref	-M -S fwdref.ld plain.o
+link dpassert	-M -S dpassert.ld dpmain.o dpdata.o
+link di		-d -i -T 0x1000 plain.o
+link d0		-M -T 0x1000 -D0 plain.o
+"$AR" rc endlib.a endimp1.o endimp2.o 2>> ar.err
+link endimp	-m -M endmain.o endlib.a
+link keepcom	-m -M -S keepcom.ld endmain.o endlib.a
+rm -f endlib.a
 
 # ROM layout: MEMORY, AT>, NOLOAD, KEEP, FILL, BYTE, WORD, ASSERT,
 # INCLUDE, and the __name_load symbols
@@ -322,6 +345,7 @@ echo $? > segs-low-nop.rc
 echo $? > overlap.rc
 sed -i 's|^.*/objcopy01: |objcopy01: |' segs-low-nop.err overlap.err
 rm -f bad.out
+
 
 # programs run on the MC6801 simulator: the output is the registers and
 # memory at the end (and any characters printed), and the exit status

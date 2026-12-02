@@ -1,0 +1,12 @@
+00001                   ; dpmain.s - refers to dpdata.s's 32 bytes in the direct page
+00002 0000              	LOC	0
+00003                   	ENTRY	start
+00004                   	IMPORT	dpv
+00005 0000   CE   0000> start	ldx	#dpv
+00006 0003   39         	rts
+
+Symbols:
+dpv                         0 0000 R I start                       0 0000 R N 
+
+00000 errors
+00000 warnings

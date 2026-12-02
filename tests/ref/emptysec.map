@@ -1,0 +1,14 @@
+Memory region   Origin   Length   Used
+VEC             0000fff0 00000010 00000000
+RAM             00002000 00001000 00000003
+
+Section         Address  Size     Load
+.text           00001000 00000004
+    00001000 00000004 plain.o(LOC0)
+.vectors        0000fff0 00000000
+.data           00002000 00000003
+    00002000 00000003 plain.o(LOC3)
+.bss            00002003 00000000
+
+               plain                   dat  3  00002000  r
+               plain                 start  0  00001000  R N

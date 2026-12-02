@@ -1,0 +1,13 @@
+00001                   ; plain.s - code that refers to its data by address
+00002 0000              	LOC	0
+00003                   	ENTRY	start
+00004 0000   CE   0000> start	ldx	#dat
+00005 0003   39         	rts
+00006 0000              	LOC	3
+00007 0000          01  dat	fcb	1,2,3
+
+Symbols:
+dat                         3 0000 R   start                       0 0000 R N 
+
+00000 errors
+00000 warnings

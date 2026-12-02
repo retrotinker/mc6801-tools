@@ -1,0 +1,8 @@
+Section         Address  Size     Load
+.text           000010f0 00000004
+    000010f0 00000004 dpmain.o(LOC0)
+.data           000010f4 0000002c
+    00001100 00000020 dpdata.o(LOC2)
+
+              dpmain                 start  0  000010f0  R N
+              dpdata                   dpv  2  00001100  R

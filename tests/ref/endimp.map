@@ -1,0 +1,12 @@
+endmain         +endmain.o
+endimp1         -endlib.a(endimp1.o)
+endimp2         +endlib.a(endimp2.o)
+Section         Address  Size     Load
+.text           00000000 00000008
+    00000000 00000004 endmain.o(LOC0)
+    00000004 00000004 endlib.a:endimp2.o(LOC0)
+.data           00000008 00000000
+.bss            00000008 00000000 (NOLOAD)
+
+             endmain                 start  0  00000000  R N
+             endimp2                  used  0  00000004  R

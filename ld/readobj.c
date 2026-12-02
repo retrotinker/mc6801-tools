@@ -188,12 +188,16 @@ PRIVATE void readmodule(char *filename, char *archentry)
 		    (symptr = findsym(symname)) != NUL_PTR) {
 			/*
 			   weaken segment-checking by letting the maximum segment
-			   (SEGM_MASK) mean any segment
+			   (SEGM_MASK) mean any segment: in an import only (as01
+			   puts a definition in counter 15 as in any other, and
+			   that segment is where it is)
 			 */
-			if ((symptr->flags & SEGM_MASK) == SEGM_MASK)
+			if ((symptr->flags & SEGM_MASK) == SEGM_MASK &&
+			    BAREIMPORT(symptr->flags, symptr->value))
 				symptr->flags &=
 				    ~(flags_t) SEGM_MASK | (flags & SEGM_MASK);
-			else if ((flags & SEGM_MASK) == SEGM_MASK)
+			else if ((flags & SEGM_MASK) == SEGM_MASK &&
+				 BAREIMPORT(flags, symdptr->dvalue))
 				flags &=
 				    ~(flags_t) SEGM_MASK | (symptr->
 							    flags & SEGM_MASK);

@@ -1,0 +1,1 @@
+ld01: warning: dpv is imported under LOC0 in dpmain.o, but defined in LOC2 in dpdata.o

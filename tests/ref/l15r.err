@@ -1,0 +1,1 @@
+ld01: warning: last is imported under LOC0 in l15use.o, but defined in LOC15 in l15def.o

@@ -1,0 +1,10 @@
+00001                   ; dpdata.s - 32 bytes in counter 2
+00002 0000              	LOC	2
+00003                   	EXPORT	dpv
+00004 0000        0020  dpv	rmb	32
+
+Symbols:
+dpv                         2 0000 R E 
+
+00000 errors
+00000 warnings

@@ -1,0 +1,13 @@
+00001                   ; endimp2.s - a library member that imports __end too, and that
+00002                   ; endmain.s refers to
+00003 0000              	LOC	0
+00004                   	EXPORT	used
+00005                   	IMPORT	__end
+00006 0000   CC   0000> used	ldd	#__end
+00007 0003   39         	rts
+
+Symbols:
+__end                       0 0000 R I used                        0 0000 R E 
+
+00000 errors
+00000 warnings

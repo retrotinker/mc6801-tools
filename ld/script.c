@@ -172,6 +172,11 @@ PRIVATE long curfill;			/* fill byte for gaps here */
 PRIVATE struct extra *extras;		/* from the latest pass */
 PRIVATE int nextras, maxextras;
 PRIVATE struct stmt *failed;		/* first failed ASSERT this pass */
+PRIVATE int layerrline;			/* and the first layout error (a
+					   forward reference can make one in
+					   an early pass): reported only if
+					   the last pass has it */
+PRIVATE char layerrmsg[256];
 PRIVATE long filelow;			/* lowest load address, for binary */
 
 /* memory and messages */
@@ -1008,14 +1013,14 @@ PRIVATE char *default_script(int sepid, int binary)
 	int seg;
 
 	buflen = 0;
-	if (data_base_value)
+	if (data_base_given)
 		snprintf(dataaddr, sizeof dataaddr, "0x%04lX",
 			 (unsigned long)data_base_value);
 	else if (sepid)
 		strcpy(dataaddr, "0x0000");
 	else
 		strcpy(dataaddr, "__etext");
-	if (data_base_value)
+	if (data_base_given)
 		snprintf(dvalue, sizeof dvalue, "-D 0x%04lX",
 			 (unsigned long)data_base_value);
 	else
@@ -1040,7 +1045,12 @@ PRIVATE char *default_script(int sepid, int binary)
 	if (sepid)
 		add("        . = ALIGN(16);\n");
 	add("    }\n\n");
-	add("    .data %s :\n    {\n", dataaddr);
+	if (binary && sepid && !data_base_given)
+		/* (-d -i: the data, at 0, loaded after the code's padding) */
+		add("    .data %s : AT(LOADADDR(.text) + SIZEOF(.text))\n"
+		    "    {\n", dataaddr);
+	else
+		add("    .data %s :\n    {\n", dataaddr);
 	add("        __bdata = .;\n");
 	add("        ONEPAGE\n        {\n");
 	addcounter(2, 1, 0);
@@ -1383,10 +1393,25 @@ PRIVATE struct osect *sectarg(struct expr *e)
 	return sect;
 }
 
+/* a layout error: kept for the end of the layout (the first, this pass) */
+PRIVATE void layout_error(int line, const char *format, ...)
+{
+	va_list ap;
+
+	if (layerrline != 0)
+		return;
+	va_start(ap, format);
+	vsnprintf(layerrmsg, sizeof layerrmsg, format, ap);
+	va_end(ap);
+	layerrline = line > 0 ? line : -1;
+}
+
 PRIVATE long align(long value, long n, int line)
 {
-	if (n <= 0 || (n & (n - 1)) != 0)
-		script_error(line, "alignment %ld isn't a power of 2", n);
+	if (n <= 0 || (n & (n - 1)) != 0) {
+		layout_error(line, "alignment %ld isn't a power of 2", n);
+		return value;
+	}
 	return (value + n - 1) & ~(n - 1);
 }
 
@@ -1555,9 +1580,11 @@ PRIVATE void walk(struct stmt *s, long subalign)
 				break;
 			}
 			value = eval(s->e);
-			if (value < dot)
-				script_error(s->line,
+			if (value < dot) {
+				layout_error(s->line,
 					     "\".\" can't move backwards in a section");
+				break;
+			}
 			gap(value);
 			dot = value;
 			break;
@@ -1569,7 +1596,7 @@ PRIVATE void walk(struct stmt *s, long subalign)
 			value = eval(s->e);
 			if (s->size == 1 ? value < -128 || value > 255
 			    : value < -32768 || value > 65535)
-				script_error(s->line, "%s value %ld is too large",
+				layout_error(s->line, "%s value %ld is too large",
 					     s->size == 1 ? "BYTE" : "WORD", value);
 			addextra(dot, s->size, value, 1);
 			dot += s->size;
@@ -1606,19 +1633,26 @@ PRIVATE void walk(struct stmt *s, long subalign)
 		case S_ONEPAGE: {
 			int saveextras = nextras;
 			long savefill = curfill;
+			struct stmt *savefailed = failed;
+			int saveerrline = layerrline;
 
 			start = dot;
 			walk(s->body, subalign);
 			size = dot - start;
-			if (size > 0x100)
-				script_error(s->line,
+			if (size > 0x100) {
+				layout_error(s->line,
 					     "ONEPAGE contents are larger than a page");
+				break;
+			}
 			/* (its last byte's page: one that ends at a page's
 			   end is still in its page) */
 			if (size > 0 && ((start + size - 1) ^ start) & ~0xFFL) {
-				/* move to the next page and lay it out again */
+				/* move to the next page and lay it out again
+				   (its ASSERTs and errors too) */
 				nextras = saveextras;
 				curfill = savefill;
+				failed = savefailed;
+				layerrline = saveerrline;
 				dot = start;
 				gap((start + 0xFF) & ~0xFFL);
 				dot = (start + 0xFF) & ~0xFFL;
@@ -1643,7 +1677,7 @@ PRIVATE void layout_section(struct osect *sect)
 		start = dot;
 	if (text_base_given && strcmp(sect->name, ".text") == 0)
 		start = text_base_value;
-	if (data_base_value && strcmp(sect->name, ".data") == 0)
+	if (data_base_given && strcmp(sect->name, ".data") == 0)
 		start = data_base_value;
 	if (sect->align != NULL)
 		start = align(start, eval(sect->align), sect->line);
@@ -1682,6 +1716,7 @@ PRIVATE void layout_pass(void)
 		ss->assigned = 0;
 	nextras = 0;
 	failed = NULL;
+	layerrline = 0;
 	dot = 0;
 	for (r = regions; r != NULL; r = r->next) {
 		r->org = eval(r->origin);
@@ -1944,17 +1979,23 @@ PUBLIC void script_layout(int sepid, int binary)
 			script_error(0, "the layout doesn't settle: check for "
 				     "symbols that depend on each other");
 	}
+	if (layerrline != 0)
+		script_error(layerrline, "%s", layerrmsg);
 	if (failed != NULL)
 		script_error(failed->line, "%s", failed->message);
 
-	/* the a.out text and data parts */
+	/* the a.out text and data parts: their non-empty sections (an
+	   empty one's address, a region's, say, is nothing to span; a part
+	   of empty sections only starts at its first) */
 	first[0] = first[1] = prev[0] = prev[1] = NULL;
 	for (sect = sects; sect != NULL; sect = sect->next) {
 		int part = sect->datapart;
 
+		if (sect->size == 0)
+			continue;
 		/* (a binary image is laid out by load address instead) */
 		if (!binary && prev[part] != NULL && sect->vma
-		    < prev[part]->vma + prev[part]->size && sect->size != 0)
+		    < prev[part]->vma + prev[part]->size)
 			script_error(sect->line, "section %s must not start "
 				     "below the end of the section before it",
 				     sect->name);
@@ -1962,6 +2003,9 @@ PUBLIC void script_layout(int sepid, int binary)
 			first[part] = sect;
 		prev[part] = sect;
 	}
+	for (sect = sects; sect != NULL; sect = sect->next)
+		if (first[sect->datapart] == NULL)
+			first[sect->datapart] = prev[sect->datapart] = sect;
 	if (first[0] != NULL) {
 		lay_text_start = first[0]->vma;
 		lay_text_end = prev[0]->vma + prev[0]->size;
@@ -1974,8 +2018,9 @@ PUBLIC void script_layout(int sepid, int binary)
 		lay_data_start = lay_bss_end = lay_text_end;
 	/* initialized data ends with the last data input in the data part */
 	lay_data_end = lay_data_start;
-	for (i = 0; i < nextras; ++i)
-		if (extras[i].data && extras[i].sect->datapart
+	for (i = 0; i < nextras; ++i)	/* (BYTE and WORD, and gaps filled
+					   with a byte not 0: all written) */
+		if (extras[i].sect->datapart
 		    && !extras[i].sect->noload
 		    && extras[i].vma + extras[i].len > lay_data_end)
 			lay_data_end = extras[i].vma + extras[i].len;
@@ -2120,6 +2165,19 @@ PRIVATE void exprroots(struct expr *e, void (*link) P((struct modstruct *)))
 	exprroots(e->c, link);
 }
 
+/* a common block of the module's in segment seg (for KEEP(*(COMMON))) */
+PRIVATE int hascommon(struct modstruct *modptr, int seg)
+{
+	struct symstruct **symparray;
+	char *comflags;
+
+	for (symparray = modptr->symparray, comflags = modptr->comflags;
+	     *symparray != NUL_PTR; ++symparray, ++comflags)
+		if (*comflags && ((*symparray)->flags & SEGM_MASK) == seg)
+			return 1;
+	return 0;
+}
+
 PRIVATE void stmtroots(struct stmt *s, void (*link) P((struct modstruct *)))
 {
 	struct modstruct *modptr;
@@ -2152,8 +2210,9 @@ PRIVATE void stmtroots(struct stmt *s, void (*link) P((struct modstruct *)))
 						if ((size != 0
 						     && secmatch(s->secpats[i],
 								 seg, 0))
-						    || secmatch(s->secpats[i],
-								seg, 1))
+						    || (secmatch(s->secpats[i],
+								 seg, 1)
+							&& hascommon(modptr, seg)))
 							match = 1;
 				}
 				if (match)
