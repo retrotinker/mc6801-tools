@@ -346,6 +346,32 @@ echo $? > overlap.rc
 sed -i 's|^.*/objcopy01: |objcopy01: |' segs-low-nop.err overlap.err
 rm -f bad.out
 
+# from a review of bcc09's objcopy09, which shares this code (fixed):
+# data linked just after the code (-D at __etext, where ld01 pads the
+# code to 16 bytes) is at its address, not after the padding (srec,
+# binary -p); data that follows the code moves with it (-T); -T 0 is an
+# address; code alone linked with -D is one block (cas); the code past
+# $FFFF is an error; and the default name leaves out the directory
+# oc NAME OPTION...: objcopy01's messages and exit status
+oc() {
+	name=$1
+	shift
+	"$OC" "$@" > "$name.oc.err" 2>&1
+	echo $? > "$name.oc.rc"
+	sed -i 's|^.*/objcopy01: |objcopy01: |' "$name.oc.err"
+}
+link ocdata	-M -T 0x3000 -D 0x300C ocdata.o
+oc ocdata-srec	-O srec -n D ocdata.out ocdata.srec
+oc ocdata-p	-O binary -p ocdata.out ocdata.bin
+oc ocmove	-O srec -n M -T 0x1000 ocdata.out ocmove.srec
+oc oczero	-O srec -n Z -T 0 ocdata.out oczero.srec
+link occode	-M -T 0x3000 -D 0x6000 occode.o
+oc occode-cas	-O cas -n C occode.out occode.cas
+oc ocwrap	-O srec -T 0xFFF8 ocdata.out bad.out
+mkdir -p ocsub
+oc ocdir	-O srec ocdata.out ocsub/name.srec
+mv ocsub/name.srec ocdir.srec
+rm -rf ocsub bad.out
 
 # programs run on the MC6801 simulator: the output is the registers and
 # memory at the end (and any characters printed), and the exit status

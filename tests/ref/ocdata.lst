@@ -1,0 +1,17 @@
+00001                   ; ocdata.s - for objcopy01's tests: code that refers to 3 bytes of
+00002                   ; data, which ld01 -D can put just after the code (where ld01's padding
+00003                   ; of the code to 16 bytes would be)
+00004 0000              	LOC	0
+00005                   	ENTRY	ocstart
+00006 0000   86     01  ocstart	ldaa	#1
+00007 0002   CE   0000> 	ldx	#ocdat
+00008 0005   39         	rts
+00009 0006          01  	fcb	1,2,3,4,5,6
+00010 0000              	LOC	3
+00011 0000          AA  ocdat	fcb	$aa,$bb,$cc
+
+Symbols:
+ocdat                       3 0000 R   ocstart                     0 0000 R N 
+
+00000 errors
+00000 warnings
