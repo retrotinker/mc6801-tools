@@ -30,6 +30,7 @@ extern int script_records;		/* OUTPUT_FORMAT(srec) or (ihex) */
 #define RECORDS_IHEX	2
 extern int script_orphan_error;		/* -Z */
 extern int text_base_given;		/* -T was given */
+extern int data_base_given;		/* -D was given */
 
 /* the layout, for the output writer */
 extern bin_off_t lay_text_start;	/* a.out text part */

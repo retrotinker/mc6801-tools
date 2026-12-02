@@ -13,6 +13,7 @@
 
 PUBLIC bin_off_t text_base_value = 0;	/* XXX */
 PUBLIC bin_off_t data_base_value = 0;	/* XXX */
+PUBLIC int data_base_given;		/* -D (0 is an address) */
 PUBLIC bin_off_t heap_top_value = 0;	/* XXX */
 PUBLIC int headerless = 0;
 PUBLIC char hexdigit[] = "0123456789abcdef";
@@ -168,6 +169,7 @@ PUBLIC int main(int argc, char **argv)
 			case 'D':	/* data base address */
 				if (arg[2] == 0 && ++argn >= argc)
 					usage();
+				data_base_given = 1;
 				data_base_value = getaddr(arg[2] == 0 ? argv[argn] : arg + 2,
 						"invalid data address");
 				break;
@@ -195,7 +197,7 @@ PUBLIC int main(int argc, char **argv)
 				usage();
 			}
 	}
-	if (data_base_value && !flag['d'])
+	if (data_base_given && !flag['d'])
 		flag['i'] = TRUE;
 
 	if (flag['P']) {

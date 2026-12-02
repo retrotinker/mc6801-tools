@@ -1,0 +1,14 @@
+00001                   ; l15def.s - a definition in counter 15, after 4 bytes there
+00002 0000              	LOC	0
+00003                   	EXPORT	f
+00004 0000   39         f	rts
+00005 0000              	LOC	15
+00006                   	EXPORT	last
+00007 0000          00  	fcb	0,0,0,0
+00008 0004          77  last	fcb	$77
+
+Symbols:
+f                           0 0000 R E last                        F 0004 R E 
+
+00000 errors
+00000 warnings

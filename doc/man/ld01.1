@@ -106,7 +106,8 @@ The default is 0.
 .TP
 .BI \-D " dataaddr"
 Set the address of the data segment, written as for
-.BR \-T .
+.BR \-T
+(0 is an address too).
 Unless
 .B \-d
 is given, this implies
@@ -634,6 +635,8 @@ in a
 .B NOLOAD
 section is an error, reported once for each module and counter, as in
 \(lqmain.o: LOC4 has initialized data, but .bss is NOLOAD\(rq.
+A layout error that only an early pass of the layout has (from a symbol
+used before it is assigned) isn\(aqt reported.
 .PP
 The exit status is 0 on success and non\-zero on error.
 .SH SEE ALSO

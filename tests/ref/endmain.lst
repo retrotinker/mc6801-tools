@@ -1,0 +1,12 @@
+00001                   ; endmain.s - calls endimp2.s's function
+00002 0000              	LOC	0
+00003                   	ENTRY	start
+00004                   	IMPORT	used
+00005 0000   BD   0000> start	jsr	used
+00006 0003   39         	rts
+
+Symbols:
+start                       0 0000 R N used                        0 0000 R I 
+
+00000 errors
+00000 warnings

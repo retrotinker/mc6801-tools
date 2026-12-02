@@ -1,0 +1,14 @@
+00001                   ; l15use.s - refers to l15def.s's symbols
+00002 0000              	LOC	0
+00003                   	ENTRY	start
+00004                   	IMPORT	last,f
+00005 0000   CE   0000> start	ldx	#last
+00006 0003   BD   0000> 	jsr	f
+00007 0006   39         	rts
+
+Symbols:
+f                           0 0000 R I last                        0 0000 R I 
+start                       0 0000 R N 
+
+00000 errors
+00000 warnings
