@@ -23,3 +23,34 @@ jobs:
         with:
           name: test-outputs-${{ matrix.cc }}
           path: tests/out/
+
+  rpm:
+    # the Fedora packages, as a release builds them (but from this commit's
+    # sources): rpmbuild runs make check in %check; rpmlint must find no
+    # errors or warnings
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    name: rpm (Fedora)
+    steps:
+      - name: Install the packaging tools
+        run: dnf -y install git-core rpm-build rpmlint gcc make
+      - uses: actions/checkout@v7
+      - name: Build the RPMs
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          v=$(sed -n 's/^Version: *//p' mc6801-tools.spec)
+          mkdir -p rpmbuild/SOURCES
+          git archive --prefix="mc6801-tools-$v/" \
+            -o "rpmbuild/SOURCES/mc6801-tools-$v.tar.gz" HEAD
+          rpmbuild -ba --define "_topdir $PWD/rpmbuild" mc6801-tools.spec
+      - name: Check them with rpmlint
+        run: |
+          rpmlint rpmbuild/SRPMS/*.rpm rpmbuild/RPMS/*/*.rpm | tee rpmlint.out
+          grep -q ' 0 errors, 0 warnings' rpmlint.out
+      - name: Keep the RPMs
+        uses: actions/upload-artifact@v7
+        with:
+          name: rpms
+          path: |
+            rpmbuild/SRPMS/*.rpm
+            rpmbuild/RPMS/*/*.rpm
