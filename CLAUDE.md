@@ -23,6 +23,13 @@ The version is in `VERSION` (and the spec).
 | `tests/` | `run.sh` (the regression tests), `src/` and `scripts/` (inputs), `hd6301/` (HD6301 inputs, assembled with their own options), `manual/` (the manual's examples), `ref/` (reference outputs), `sim/` (simulator, cassette decoder, instruction tests) |
 | `mc6801-tools.spec` | Fedora RPM spec (`mc6801-tools` and noarch `mc6801-tools-doc`) |
 
+## Shared code with sim6801
+
+`ld/m6801ops.c`/`.h` (the instruction table objdump01 decodes with) is
+also `src/m6801ops.c`/`.h` in sim6801: keep the two identical, so the
+simulator and `objdump01 -d` decode every opcode as `as01` encodes it
+(`allops.s` checks it).
+
 ## Shared code with bcc09
 
 bcc09 (`retrotinker/bcc09`) has the 6809 versions of
@@ -36,9 +43,11 @@ other's tests rebuilt for this CPU to see whether the bug is here too.
 
 * `make`, `make clean`, `make install` (`PREFIX`, default
   `/usr/local/m6801-tools`; `MANDIR`; `DESTDIR`).
-* `make check`: builds the tools, `tests/sim/sim6801` and
-  `tests/sim/casdec`, and runs `tests/run.sh` (803 output files compared
-  with `tests/ref`).
+* `make check`: builds the tools and `tests/sim/casdec`, and runs
+  `tests/run.sh` (803 output files compared with `tests/ref`). Programs
+  run on sim6801 (retrotinker/sim6801, 1.0.0 or later; local clone
+  `~/claude/sim6801`), from `PATH` or `SIM6801=` (e.g.
+  `make check SIM6801=~/claude/sim6801/build/sim6801`).
 * `tests/run.sh -u`: replace the references with the current outputs.
   Only after checking every changed and new file: explain each change,
   don't just accept it.
@@ -65,8 +74,10 @@ other's tests rebuilt for this CPU to see whether the bug is here too.
   cases, the mask/address checks, the object's revision byte, ld01's
   `a_cpu` (HD6301-only, mixed, MC6801-only, unknown revision crafted
   with `dd`) and objdump01's `CPU` lines and `-d`.
-* `tests/sim/sim6801.c` runs programs (S-records, Intel hex, raw
-  binary): the demo, the manual's ROM example, `arith.s`/`branch.s`/
+* sim6801 runs programs (S-records, Intel hex, raw binary; until 2.3.0
+  it was `tests/sim/sim6801.c` here, split out with its history into
+  its own project, which keeps its old options and output without
+  `--io`): the demo, the manual's ROM example, `arith.s`/`branch.s`/
   `stack.s`/`hd6301.s` (values worked out from the data sheets, in their
   `; expect` comments; `hd6301.s` on `sim6801 -c 6301`; `longbr.s` runs
   every long branch taken and not taken in both forms, and its listing
@@ -77,7 +88,10 @@ other's tests rebuilt for this CPU to see whether the bug is here too.
   format, not from `objcopy01`); decoded programs must run exactly as
   their S-records do.
 * CI (`.github/workflows/ci.yml`): a build with `-O2 -Wall -Werror`
-  then `make check`, with gcc and clang, on every push and PR, and a job in a `fedora:latest` container that
+  then `make check`, with gcc and clang and sim6801 built from its
+  master, on every push and PR, and a job in a `fedora:latest` container
+  (with sim6801's release RPM, `SIM6801_RPM`: change it when the spec's
+  `BuildRequires: sim6801` moves) that
   builds the RPMs from the commit (`git archive`; `%check` runs
   `make check` and builds the demo) and fails unless rpmlint reports
   0 errors and 0 warnings, or if its build log has a compiler warning

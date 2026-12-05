@@ -30,9 +30,9 @@ convert the results.
 * **Uninitialized data** (`.BSS`, common blocks) takes no space in the
   program file.
 * **Tested by running.** `make check` compares over 500 outputs of the
-  tools with references, and runs programs that the tools build on an
-  MC6801 simulator, including cassette files decoded as the MC-10 would
-  load them.
+  tools with references, and runs programs that the tools build on the
+  [sim6801](https://github.com/retrotinker/sim6801) MC6801 simulator,
+  including cassette files decoded as the MC-10 would load them.
 
 ## Installing
 
@@ -44,7 +44,7 @@ Fedora packages are attached to each
 To build from source, you need a C compiler and `make`:
 
     make
-    make check          # optional: the regression tests
+    make check          # optional: the regression tests (need sim6801)
     sudo make install
 
 This installs the tools in `/usr/local/m6801-tools`, so add that to
