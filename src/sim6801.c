@@ -28,7 +28,12 @@
 #include "m6801ops.h"
 
 #define MAXADDRS	16
-#define RUNAWAY		10000000UL
+
+/* exit statuses with --io, as sim6809's (usage and load errors: 2) */
+#define RC_LIMIT	124		/* the instruction limit */
+#define RC_FAULT	125		/* an illegal opcode */
+#define RUNAWAY		10000000UL	/* the default limit, without --io */
+#define IO_RUNAWAY	100000000UL	/* with --io, as sim6809's */
 
 /* condition code bits; bits 6 and 7 always read as 1 */
 #define CC_H	0x20
@@ -45,12 +50,14 @@ static unsigned a, b, x, sp, pc, cc;
 static int hd6301;			/* -c 6301: the HD6301's instructions */
 
 static const char *progname = "sim6801";
+static int rc_usage = 1;		/* usage and load errors: 2 with --io */
 
 static void fatal(const char *msg, const char *arg)
 {
+	fflush(stdout);
 	fprintf(stderr, "%s: %s%s%s\n", progname, msg, arg ? ": " : "",
 		arg ? arg : "");
-	exit(1);
+	exit(rc_usage);
 }
 
 /* memory and the stack.  The instruction's own bytes (opcode, operands,
@@ -59,17 +66,75 @@ static void fatal(const char *msg, const char *arg)
 
 static unsigned rom_lo = 0x10000;	/* --rom: writes from here on are ignored */
 
+/* the I/O block (--io BASE): its registers, as offsets from io_base */
+enum {
+	IO_PUTCH = 0,		/* write: a character to standard output */
+	IO_GETCH = 1,		/* read: a character from stdin, 0 at its end */
+	IO_EXIT = 2,		/* write: stop, with this exit status */
+	IO_DECHI = 4,		/* write: the high byte for IO_DECLO */
+	IO_DECLO = 5,		/* write: print the 16-bit number in decimal */
+	IO_SIZE = 16
+};
+
+static int io_on;			/* --io given */
+static unsigned io_base;
+static unsigned dec_hi;			/* IO_DECHI's byte */
+static int exit_req, exit_code;		/* IO_EXIT written, and its value */
+
+static int is_io(unsigned addr)
+{
+	return io_on && ((addr - io_base) & 0xFFFF) < IO_SIZE;
+}
+
+static unsigned io_read(unsigned reg)
+{
+	int c;
+
+	switch (reg) {
+	case IO_GETCH:
+		c = getchar();
+		return c == EOF ? 0 : (unsigned)c;
+	}
+	return 0;
+}
+
+static void io_write(unsigned reg, unsigned value)
+{
+	switch (reg) {
+	case IO_PUTCH:
+		putchar((int)value);
+		break;
+	case IO_EXIT:
+		if (!exit_req) {	/* only the first one counts */
+			exit_req = 1;
+			exit_code = value;
+		}
+		break;
+	case IO_DECHI:
+		dec_hi = value;
+		break;
+	case IO_DECLO:
+		printf("%u\n", dec_hi << 8 | value);
+		break;
+	}
+}
+
 static unsigned read8(unsigned addr)
 {
-	return mem[addr & 0xFFFF];
+	addr &= 0xFFFF;
+	if (is_io(addr))
+		return io_read(addr - io_base);
+	return mem[addr];
 }
 
 static void write8(unsigned addr, unsigned value)
 {
 	addr &= 0xFFFF;
-	if (addr >= rom_lo)
-		return;			/* ROM ignores writes */
-	mem[addr] = value;
+	value &= 0xFF;
+	if (is_io(addr))
+		io_write(addr - io_base, value);
+	else if (addr < rom_lo)		/* ROM ignores writes */
+		mem[addr] = value;
 }
 
 static unsigned read16(unsigned addr)
@@ -313,7 +378,7 @@ static int branch_taken(unsigned op)
 /* running */
 
 enum stop { RUNNING, AT_ADDRESS, SELF_LOOP, WAITING, COUNT, ILLEGAL,
-	SLEEPING };
+	SLEEPING, EXITED };
 
 static unsigned stops[MAXADDRS], nstops;
 static unsigned outputs[MAXADDRS], noutputs;
@@ -894,6 +959,8 @@ static void usage(FILE *f)
 		"                gives, or the reset vector at $FFFE)\n"
 		"  --reset       start at the address in the reset vector ($FFFE)\n"
 		"  --rom addr    memory from addr to $FFFF is ROM: writes are ignored\n"
+		"  --io base     the I/O block at base (16 bytes; none by default), and\n"
+		"                sim6809's exit statuses\n"
 		"  -s addr       initial stack pointer (default $00FF)\n"
 		"  -r addr       call the program as a subroutine returning to addr\n"
 		"  -x addr       stop when execution reaches addr (repeatable)\n"
@@ -912,7 +979,7 @@ static void usage(FILE *f)
 static void bad_usage(void)
 {
 	usage(stderr);
-	exit(1);
+	exit(rc_usage);
 }
 
 int main(int argc, char **argv)
@@ -920,6 +987,7 @@ int main(int argc, char **argv)
 	static const char *reasons[] = {
 		"", "stopped", "branch to itself", "WAI",
 		"instruction count reached", "illegal opcode", "SLP",
+		"exit",
 	};
 	unsigned dumps[MAXADDRS][2], ndumps = 0;
 	unsigned words[MAXADDRS][2], nwords = 0;
@@ -929,7 +997,15 @@ int main(int argc, char **argv)
 	int have_return = 0, have_start = 0, reset = 0, nfiles = 0;
 	unsigned retaddr = 0, start = 0;
 	enum stop why;
+	FILE *rep;
 	int argn;
+
+	/* with --io, sim6809's exit statuses: 2 for usage and load errors */
+	for (argn = 1; argn < argc; argn++)
+		if (strcmp(argv[argn], "--io") == 0) {
+			rc_usage = 2;
+			limit = IO_RUNAWAY;
+		}
 
 	m6801_init_ops();
 	sp = 0x00FF;
@@ -977,6 +1053,11 @@ int main(int argc, char **argv)
 		arg = argv[argn];
 		if (strcmp(opt, "--entry") == 0)
 			opt = "-e";
+		else if (strcmp(opt, "--io") == 0) {
+			io_base = number(arg, 0x10000 - IO_SIZE);
+			io_on = 1;
+			continue;
+		}
 		else if (strcmp(opt, "--rom") == 0) {
 			rom_lo = number(arg, 0xFFFF);
 			continue;
@@ -1073,37 +1154,56 @@ int main(int argc, char **argv)
 	if (have_return)
 		push16(retaddr);
 
-	while ((why = step()) == RUNNING)
-		if (++count == limit) {
+	for (;;) {
+		why = step();
+		if (why != RUNNING)
+			break;
+		count++;
+		if (exit_req) {
+			why = EXITED;
+			break;
+		}
+		if (count == limit) {
 			why = COUNT;
 			break;
 		}
+	}
 
 	fflush(stdout);
-	if (why == COUNT && !have_limit) {
+	if (why == COUNT && !have_limit && !io_on) {
 		fprintf(stderr, "%s: no stop after %lu instructions\n",
 			progname, count);
 		return 1;
 	}
-	printf("%s at %04X after %lu instructions\n", reasons[why], pc,
-	       count);
-	printf("A=%02X B=%02X X=%04X SP=%04X CC=%02X\n", a, b, x, sp, cc);
+	/* the report: on stdout, or with --io (where stdout is the
+	   program's) on stderr, with only the dumps after an exit */
+	rep = io_on ? stderr : stdout;
+	if (why != EXITED) {
+		fprintf(rep, "%s at %04X after %lu instructions\n",
+			reasons[why], pc, count);
+		fprintf(rep, "A=%02X B=%02X X=%04X SP=%04X CC=%02X\n",
+			a, b, x, sp, cc);
+	}
 	for (i = 0; i < ndumps; i++) {
 		unsigned addr;
 
 		for (addr = dumps[i][0]; addr <= dumps[i][1]; addr++) {
 			if (addr == dumps[i][0] || addr % 16 == 0)
-				printf("%s%04X:", addr == dumps[i][0] ? ""
-				       : "\n", addr);
-			printf(" %02X", mem[addr]);
+				fprintf(rep, "%s%04X:", addr == dumps[i][0]
+					? "" : "\n", addr);
+			fprintf(rep, " %02X", mem[addr]);
 		}
-		printf("\n");
+		fprintf(rep, "\n");
 	}
 	if (why == ILLEGAL) {
 		fflush(stdout);
 		fprintf(stderr, "%s: illegal opcode %02X at %04X\n",
 			progname, mem[pc], pc);
-		return 1;
+		return io_on ? RC_FAULT : 1;
 	}
+	if (why == EXITED)
+		return exit_code;
+	if (why == COUNT && io_on)
+		return RC_LIMIT;
 	return 0;
 }
