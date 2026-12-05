@@ -15,10 +15,12 @@
  * memory.  The HD6301's own instructions (XGDX, SLP, AIM, OIM, EIM, TIM)
  * are illegal opcodes unless -c 6301 selects that processor.
  *
- * Execution stops normally (exit status 0) at a -x or -r address, at a
- * branch or jump to itself (the usual "halt" loop), at WAI or SLP, or
- * after -n instructions; an illegal opcode or a runaway program is an
- * error (exit status 1).
+ * Interrupts come only from the I/O block (--io): IRQ and NMI lines the
+ * program asserts itself, or its timer.  Execution stops normally (exit
+ * status 0) at a -x or -r address, at a branch or jump to itself (the
+ * usual "halt" loop) or WAI or SLP when no interrupt can come, or after
+ * -n instructions; an illegal opcode or a runaway program is an error
+ * (exit status 1).  With --io, the exit statuses are sim6809's.
  */
 
 #include <stdio.h>
@@ -73,13 +75,31 @@ enum {
 	IO_EXIT = 2,		/* write: stop, with this exit status */
 	IO_DECHI = 4,		/* write: the high byte for IO_DECLO */
 	IO_DECLO = 5,		/* write: print the 16-bit number in decimal */
+	IO_INTSET = 6,		/* write: assert lines (INT_*); read: the
+				   lines asserted */
+	IO_INTCLR = 7,		/* write: release lines */
+	IO_TIMHI = 8,		/* write: the high byte for IO_TIMLO */
+	IO_TIMLO = 9,		/* write: the timer period in instructions;
+				   starts the timer (0 stops it) */
+	IO_TIMLINE = 10,	/* write: the lines the timer asserts */
 	IO_SIZE = 16
 };
+
+/* interrupt lines, as bits of IO_INTSET, IO_INTCLR and IO_TIMLINE: IRQ
+   is level-triggered (asserted until released), NMI an edge (one NMI per
+   assertion).  Bit 1 is sim6809's FIRQ, which the 6801 doesn't have:
+   ignored. */
+enum { INT_IRQ = 1, INT_NMI = 4 };
 
 static int io_on;			/* --io given */
 static unsigned io_base;
 static unsigned dec_hi;			/* IO_DECHI's byte */
 static int exit_req, exit_code;		/* IO_EXIT written, and its value */
+static unsigned lines;			/* INT_IRQ if asserted */
+static int nmi_pending;
+static unsigned tim_hi;			/* IO_TIMHI's byte */
+static unsigned timer_period, timer_count;	/* 0: the timer is off */
+static unsigned timer_lines = INT_IRQ;
 
 static int is_io(unsigned addr)
 {
@@ -94,6 +114,8 @@ static unsigned io_read(unsigned reg)
 	case IO_GETCH:
 		c = getchar();
 		return c == EOF ? 0 : (unsigned)c;
+	case IO_INTSET:
+		return lines;
 	}
 	return 0;
 }
@@ -115,6 +137,23 @@ static void io_write(unsigned reg, unsigned value)
 		break;
 	case IO_DECLO:
 		printf("%u\n", dec_hi << 8 | value);
+		break;
+	case IO_INTSET:
+		lines |= value & INT_IRQ;
+		if (value & INT_NMI)
+			nmi_pending = 1;
+		break;
+	case IO_INTCLR:
+		lines &= ~value;
+		break;
+	case IO_TIMHI:
+		tim_hi = value;
+		break;
+	case IO_TIMLO:
+		timer_period = timer_count = tim_hi << 8 | value;
+		break;
+	case IO_TIMLINE:
+		timer_lines = value & (INT_IRQ | INT_NMI);
 		break;
 	}
 }
@@ -399,13 +438,82 @@ static void putout(unsigned ch)
 	putchar(ch == 0x0D ? '\n' : (int)ch);
 }
 
-/* execute one instruction */
+/* the timer's period has passed: assert its lines */
+static void timer_fire(void)
+{
+	lines |= timer_lines & INT_IRQ;
+	if (timer_lines & INT_NMI)
+		nmi_pending = 1;
+}
+
+/* can an interrupt still come, to be taken?  Only through the I/O block:
+   an NMI pending, IRQ asserted while I is clear, or the timer running
+   with a line that can be taken.  If none can, a program that waits for
+   one (WAI, a branch to itself) has stopped. */
+static int can_interrupt(int masked_too)
+{
+	unsigned ok = INT_NMI | (masked_too || !(cc & CC_I) ? INT_IRQ : 0);
+
+	return nmi_pending || (lines & ok) || (timer_period && (timer_lines & ok));
+}
+
+/* waiting: 0 running, WAIT_WAI in WAI (the state stacked), WAIT_SLP
+   asleep after SLP (HD6301) */
+enum { WAIT_WAI = 1, WAIT_SLP = 2 };
+static int waiting;
+
+/* take a pending interrupt that isn't masked: stack the state (unless
+   WAI did), set I, and go through the vector; returns its name, or 0 */
+static const char *interrupt(void)
+{
+	const char *name;
+	unsigned vector;
+
+	if (nmi_pending) {
+		nmi_pending = 0;
+		name = "NMI";
+		vector = 0xFFFC;
+	} else if ((lines & INT_IRQ) && !(cc & CC_I)) {
+		name = "IRQ";
+		vector = 0xFFF8;
+	} else {
+		/* an asserted line ends SLP even if it is masked, and
+		   execution goes on after the SLP */
+		if (waiting == WAIT_SLP && (lines & INT_IRQ))
+			waiting = 0;
+		return 0;
+	}
+	if (waiting != WAIT_WAI) {
+		push16(pc);
+		push16(x);
+		push8(a);
+		push8(b);
+		push8(cc);
+	}
+	waiting = 0;
+	cc |= CC_I;
+	pc = read16(vector);
+	return name;
+}
+
+/* execute one instruction (or take an interrupt and execute the handler's
+   first instruction, or spend a step waiting for one) */
 static enum stop step(void)
 {
-	unsigned start = pc, op, lo, ea = 0, m = 0, mask = 0;
+	unsigned start, op, lo, ea = 0, m = 0, mask = 0;
 	const struct m6801_op *o;
 	enum m6801_mode mode;
+	const char *took;
 
+	if ((took = interrupt()) && trace)
+		fprintf(stderr, "---- %s\n", took);
+	if (timer_period && --timer_count == 0) {
+		timer_count = timer_period;
+		timer_fire();
+	}
+	if (waiting)
+		return RUNNING;
+	start = pc;
 	if (listed(stops, nstops, pc))
 		return AT_ADDRESS;
 	if (listed(outputs, noutputs, pc)) {
@@ -534,7 +642,10 @@ static enum stop step(void)
 			x = d;
 			break;
 		case 0x1A:	/* SLP (HD6301): sleep until an interrupt */
-			return SLEEPING;
+			if (!can_interrupt(1))
+				return SLEEPING;
+			waiting = WAIT_SLP;
+			break;
 		case 0x19:	/* DAA */
 			{
 				unsigned msn = a & 0xF0, lsn = a & 0x0F;
@@ -556,7 +667,7 @@ static enum stop step(void)
 		}
 	} else if (op < 0x30) {
 		if (branch_taken(lo)) {
-			if (op == 0x20 && ea == start) {
+			if (op == 0x20 && ea == start && !can_interrupt(0)) {
 				pc = start;
 				return SELF_LOOP;
 			}
@@ -616,8 +727,16 @@ static enum stop step(void)
 				flag(CC_C, b & 0x80);
 			}
 			break;
-		case 0x3E:	/* WAI */
-			return WAITING;
+		case 0x3E:	/* WAI: stack the state, wait for an interrupt */
+			if (!can_interrupt(0))
+				return WAITING;
+			push16(pc);
+			push16(x);
+			push8(a);
+			push8(b);
+			push8(cc);
+			waiting = WAIT_WAI;
+			break;
 		case 0x3F:	/* SWI */
 			push16(pc);
 			push16(x);
@@ -650,7 +769,7 @@ static enum stop step(void)
 		}
 	} else if (op < 0x80) {
 		if (lo == 0xE) {	/* JMP */
-			if (ea == start) {
+			if (ea == start && !can_interrupt(0)) {
 				pc = start;
 				return SELF_LOOP;
 			}

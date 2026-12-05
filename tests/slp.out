@@ -1,0 +1,5 @@
+OK slp until irq
+OK slp with irq masked
+OK slp until nmi
+OK slp with nothing to come
+rc=0
