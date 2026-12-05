@@ -93,6 +93,7 @@ int multiple_files = 0;
 int exit_status = 0;		/* 1 once any error has been reported */
 int byte_order = 0;
 int m6801 = 0;			/* object file is from as01, not as86 */
+int hd6301 = 0;			/* the module or executable is for the HD6301 */
 
 int opt_o;
 int opt_d;			/* -d: disassemble code too */
@@ -375,7 +376,9 @@ int read_sectheader(void)
 	textoff = get_long();	/* Offset of bytecode in file */
 	textlen = get_long();	/* Length of text+data (no bss) in memory */
 	str_len = get_word();	/* Length of string table in file */
-	obj_ver = get_word();	/* 0.0 */
+	obj_ver = get_word();	/* class.revision; as01's revision is the
+				   processor: 0 MC6801, 2 HD6301 */
+	hd6301 = m6801 && obj_ver % 256 == 2;
 
 	(void)get_long();	/* Ignore fives */
 	for (i = 0; i < 4; i++)	/* Sixteen segment size sizes */
@@ -403,6 +406,14 @@ void disp_sectheader(void)
 	printf("BINLEN  %08lx\n", textlen);
 	printf("STRINGS %04lx +%04lx\n", str_off, str_len);
 	printf("VERSION %d.%d\n", obj_ver / 256, obj_ver % 256);
+	if (m6801) {		/* as01's revision byte: the processor */
+		if (obj_ver % 256 == 0)
+			printf("CPU     m6801\n");
+		else if (obj_ver % 256 == 2)
+			printf("CPU     hd6301\n");
+		else
+			printf("CPU     unknown (revision %d)\n", obj_ver % 256);
+	}
 
 	for (i = 0; i < 16; i++)
 		if (segsizes[i])
@@ -808,6 +819,7 @@ void fetch_aout_hdr(void)
 	h_len = (header[1] & 0xFF);
 	h_flgs = ((header[0] >> 16) & 0xFF);
 	h_cpu = ((header[0] >> 24) & 0xFF);
+	hd6301 = h_cpu == 0x27;	/* ld01's A_HD6301 */
 
 	for (i = 2; i < 8; i++) {
 		if (i * 4 <= h_len)
@@ -821,13 +833,13 @@ void dump_aout(void)
 {
 	static char *cpu[] =
 	    { "unknown", "8086", "m68k", "ns16k", "i386", "sparc", "m6809",
-	      "m6801" };
+	      "m6801", "unknown", "hd6301" };	/* 0x23 is reserved */
 	static char *byteord[] =
 	    { "LITTLE_ENDIAN", "(2143)", "(3412)", "BIG_ENDIAN" };
 	int i;
 	long l;
 
-	if (h_cpu > 0x1F)
+	if (h_cpu > 0x27)
 		h_cpu &= 3;
 
 	printf("HLEN %d\n", h_len);
@@ -1217,10 +1229,10 @@ void disassemble(struct dcode *dc)
 		long addr = dc->base + i;
 		char *label = dlabel(dc->seg, addr, 1);
 		char operand[100], mnem[8], *name;
-		struct m6801_op *op;
+		const struct m6801_op *op;
 		struct dreloc *r = 0;
 		long value;
-		int k, ok;
+		int k, ok, at;
 
 		if (!dc->have[i]) {	/* skipped: RMB */
 			for (n = i; n < dc->len && !dc->have[n]; n++) ;
@@ -1238,13 +1250,16 @@ void disassemble(struct dcode *dc)
 			i += r->size;
 			continue;
 		}
-		op = &m6801_ops[dc->bytes[i]];
+		op = m6801_op(dc->bytes[i], hd6301);
 		n = m6801_oplength(op->mode);
 		ok = op->mode != M_ILL && i + n <= dc->len;
+		/* the operand that may be relocated: after the HD6301's
+		   mask, which can't be */
+		at = op->mode == M_BITDIR || op->mode == M_BITIDX ? 2 : 1;
 		for (k = 1; ok && k < n; k++)
 			if (!dc->have[i + k]
-			    || (dc->rel[i + k] && (k != 1 || dc->rel[i + k]->size
-						   != n - 1)))
+			    || (dc->rel[i + k] && (k != at || dc->rel[i + k]->size
+						   != n - at)))
 				ok = 0;
 		if (!ok) {		/* not an instruction: data */
 			sprintf(operand, "$%02x", dc->bytes[i]);
@@ -1252,8 +1267,8 @@ void disassemble(struct dcode *dc)
 			i++;
 			continue;
 		}
-		if (n > 1)
-			r = dc->rel[i + 1];
+		if (n > at)
+			r = dc->rel[i + at];
 		for (k = 0; op->name[k] && k < 7; k++)	/* lower case */
 			mnem[k] = op->name[k] >= 'A' && op->name[k] <= 'Z'
 			    ? op->name[k] - 'A' + 'a' : op->name[k];
@@ -1299,6 +1314,28 @@ void disassemble(struct dcode *dc)
 				sprintf(operand, "%s,x", r->text);
 			else
 				sprintf(operand, "$%02lx,x", value);
+			break;
+		case M_BITDIR:	/* (always direct: no '<' needed) */
+			value = dc->bytes[i + 2];
+			if (r)
+				sprintf(operand, "#$%02x,%s", dc->bytes[i + 1],
+					r->text);
+			else if (dc->seg < 0
+				 && (name = dlabel(-1, value, 0)) != 0)
+				sprintf(operand, "#$%02x,%.80s", dc->bytes[i + 1],
+					name);
+			else
+				sprintf(operand, "#$%02x,$%02lx", dc->bytes[i + 1],
+					value);
+			break;
+		case M_BITIDX:
+			value = dc->bytes[i + 2];
+			if (r)
+				sprintf(operand, "#$%02x,%s,x", dc->bytes[i + 1],
+					r->text);
+			else
+				sprintf(operand, "#$%02x,$%02lx,x",
+					dc->bytes[i + 1], value);
 			break;
 		case M_REL:
 			if (r)

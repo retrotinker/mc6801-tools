@@ -63,6 +63,7 @@ void pmacro P((void));
 
 void mall P((void));
 void malter P((void));
+void mbitop P((void));
 void mimmed P((void));
 void minher P((void));
 
@@ -113,6 +114,7 @@ void plist P((void));
 void pnolist P((void));
 void ploc P((void));
 void pdpage P((void));
+void pcpu P((void));
 void pmaclist P((void));
 void pmap P((void));
 void porg P((void));

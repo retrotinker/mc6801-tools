@@ -26,6 +26,7 @@ PRIVATE pfv rout_table[] = {
 	pbss,
 	pcomm,
 	pcomm1,
+	pcpu,
 	pdata,
 	pdpage,
 	pendb,
@@ -63,6 +64,8 @@ PRIVATE pfv rout_table[] = {
 
 	mall,			/* all address modes allowed, like LDA */
 	malter,			/* all but immediate, like STA */
+	mbitop,			/* HD6301 mask and memory: AIM, OIM, EIM, TIM */
+	minher,			/* HD6301 inherent: XGDX, SLP */
 	mimmed,			/* immediate only (ANDCC, ORCC) */
 	minher,			/* inherent, like CLC or CLRA */
 	mshort,			/* short branches */
@@ -118,11 +121,11 @@ PRIVATE void asline(void)
 	bool_t indented;	/* set if line starts with blank or tab */
 
 	postb = popflags = pcrflag = immcount = lastexp.data = lcjump = 0;
+	haspostb = FALSE;
 #if SIZEOF_OFFSET_T > 2
 	fqflag =
 #endif
 	    fdflag = fcflag = fbflag = FALSE;
-	cpuwarn();
 	readline();
 	indented = (*lineptr == ' ' || *lineptr == '\t');
 	getsym();
@@ -202,6 +205,12 @@ PRIVATE void asline(void)
 	mnsize = 0;
 	opcode = symptr->value_reg_or_op.op.opcode;
 	routine = rout_table[symptr->value_reg_or_op.op.routine];
+	if (symptr->value_reg_or_op.op.routine >= ALL)
+		instr_seen = TRUE;	/* a CPU directive must come first */
+	if ((symptr->value_reg_or_op.op.routine == BITOP
+	     || symptr->value_reg_or_op.op.routine == HINHER)
+	    && cpu != CPU_6301)
+		error(CPUCLASH);	/* (at the mnemonic) */
 	getsym();
 	(*routine) ();
 	if (sym != EOLSYM)

@@ -1,0 +1,2 @@
+ld01: warning: ext redefined in file ./libhdbad.a(hdbad.o); using definition in hddef-6301.o
+ld01: warning: hdsub redefined in file ./libhdbad.a(hdbad.o); using definition in hddef-6301.o

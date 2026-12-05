@@ -1,0 +1,11 @@
+00001                   ; hdfcb.s - the HD6301's opcodes in an MC6801 module: objdump01 -d shows
+00002                   ; them as data, since the MC6801 doesn't have them
+00003                   	ENTRY	start
+00004 0000          18  start	fcb	$18,$1A,$71,$FE,$20,$61,$FE,$04
+00005 0008   39         	rts
+
+Symbols:
+start                       0 0000 R N 
+
+00000 errors
+00000 warnings

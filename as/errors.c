@@ -38,6 +38,7 @@ PUBLIC char VARLAB[] = "variable used as label";
 PUBLIC char ABOUNDS[] = "address out of bounds";
 PUBLIC char DBOUNDS[] = "data out of bounds";
 PUBLIC char ILLMOD[] = "illegal address mode";
+PUBLIC char PAGE0REQ[] = "page-zero address required";
 PUBLIC char ILLREG[] = "illegal register";
 
 /* Control structure errors. */
@@ -104,6 +105,11 @@ PUBLIC char JUNK_AFTER_OPERANDS[] = "junk after operands";
 PUBLIC char ALREADY[] = "already defined";
 PUBLIC char UNSTABLE_LABEL[] = "label moved in last pass add -O?";
 
+/* Processor errors. */
+PUBLIC char CPUCLASH[] = "not an MC6801 instruction (use -c 6301)";
+PUBLIC char CPUDIFF[] = "a different processor is already chosen";
+PUBLIC char CPULATE[] = "CPU after the first instruction";
+PUBLIC char CPUUNK[] = "unknown processor";
+
 /* Warnings. */
-PUBLIC char CPUCLASH[] = "instruction illegal for current cpu";
 PUBLIC char SHORTB[] = "short branch would do";

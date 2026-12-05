@@ -40,6 +40,7 @@ struct modstruct		/* module table entry format */
     char *modname;		/* name of module */
     unsigned long textoffset;	/* offset to module text in file */
     char class;			/* class of module */
+    unsigned char cpu;		/* revision: the processor (OBJ_CPU_...) */
     char loadflag;		/* set if module to be loaded */
     char segmaxsize[NSEG / 4];	/* |SF|SE|..|S0|, 2 bits for seg max size */
 				/* 00 = 1, 01 = 2, 10 = 3, 11 = 4 */
@@ -126,6 +127,7 @@ void redefined P((char *name, char *message, char *archentry,
 void import_counter P((char *name, int iseg, char *ifname, char *ianame,
 		       int dseg, char *dfname, char *daname));
 void noload_data P((char *fname, char *aname, int seg, char *sectname));
+void unknown_cpu P((char *fname, char *aname, int revision));
 void byte_reloc_error P((char *fname, char *aname, char *name, int seg,
 			 bin_off_t offset, bin_off_t value, bin_off_t addr,
 			 int pcrel));

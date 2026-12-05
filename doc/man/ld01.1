@@ -550,6 +550,18 @@ section, is the a.out header\(aqs bss: it isn\(aqt written to the file.
 The header\(aqs total memory size reaches
 .B __heap_top
 if the script sets it.
+.PP
+The header\(aqs CPU byte
+.RB ( a_cpu )
+is
+.B 0x1F
+(MC6801), or
+.B 0x27
+(HD6301) if any linked module was assembled for the HD6301
+.RB ( "as01 \-c 6301" ;
+the module header\(aqs revision byte is 2): the MC6801\(aqs code runs
+on the HD6301 too.
+Only linked modules count, not the rest of a library.
 .SH SEGMENTS
 This is the layout of the default script.
 The assembler has 16 location counters.
@@ -629,6 +641,12 @@ ld01: main.o: count ($5004) is not in page zero ($00\-$ff), at $e001
 ld01: main.o: LOC3+$0002 ($5002) is not in page zero ($00\-$ff), at $e005
 .fi
 .RE
+.PP
+A linked module whose header names a processor
+.B ld01
+doesn\(aqt know (a revision byte other than 0 or 2) is an error, as in
+\(lqlibx.a(new.o): unknown processor (revision 5) in the module
+header\(rq.
 .PP
 Initialized data in a module\(aqs location counter that the script puts
 in a

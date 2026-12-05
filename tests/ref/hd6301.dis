@@ -1,0 +1,18 @@
+DISASSEMBLY
+SEG 0
+0000  18        hdstart  xgdx
+0001  1a                 slp
+0002  71 fe 20           aim    #$fe,$20
+0005  72 01 00           oim    #$01,zp
+0008  75 80 00           eim    #$80,zp+$1
+000b  7b 0f 00           tim    #$0f,ext
+000e  71 7f 00           aim    #$7f,zp
+0011  61 fe 04           aim    #$fe,$04,x
+0014  62 00 00           oim    #$00,$00,x
+0017  65 55 04           eim    #$55,$04,x
+001a  6b ff ff           tim    #$ff,$ff,x
+001d  7b 01 40           tim    #$01,$40
+0020  a6 00              ldaa   $00,x
+0022  20 fe              bra    *
+0024  00        later    fcb    $00
+

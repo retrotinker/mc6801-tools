@@ -1,0 +1,27 @@
+00001                   ; bitrange.s - the HD6301's mask and address checks (with -c 6301)
+00002                   	DPAGE	5
+00003                   	IMPORT	ext
+00004 0000   7101   00  	aim	#1,$100		; not in page zero (no extended mode)
+*****                                                   ^address out of bounds
+00005 0003   7101   00> 	aim	#1,data		; a label that isn't in page zero
+*****                                                   ^page-zero address required
+00006 0006   7101   20  	aim	#1,>$20		; extended forced
+*****                                      ^illegal address mode
+00007 0009   6101   00  	aim	#1,256,x	; an offset over 255
+*****                                                   ^illegal address mode
+00008 000C   7100   20  	aim	#$100,$20	; a mask that doesn't fit in a byte
+*****                                        ^data out of bounds
+00009 000F   7100   20  	aim	#data,$20	; a relocatable mask
+*****                                        ^absolute expression required
+00010 0012   7100   20  	aim	#ext,$20	; an imported mask
+*****                                       ^absolute expression required
+00011 0015   7101   20  	aim	$1,$20		; no #
+*****                                   ^illegal address mode
+00012 0000              	LOC	3
+00013 0000          00  data	fcb	0
+
+Symbols:
+data                        3 0000 R   ext                         0 0000 R I 
+
+00008 errors
+00000 warnings

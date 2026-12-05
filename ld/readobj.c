@@ -305,6 +305,7 @@ PRIVATE void reedmodheader(void)
 	modptr->modnext = NUL_PTR;
 	modptr->textoffset = c4u4(modheader.htextoffset);
 	modptr->class = modheader.hclass;
+	modptr->cpu = (unsigned char)modheader.revision;
 	readin(modptr->segmaxsize, sizeof modptr->segmaxsize);
 	readin(modptr->segsizedesc, sizeof modptr->segsizedesc);
 	cptr = modptr->segsize;

@@ -1,0 +1,6 @@
+hd6301.o: 2
+hddef.o: 0
+hddef-6301.o: 2
+cpu.o: 2
+cpu-6301.o: 2
+hdfcb.o: 0
