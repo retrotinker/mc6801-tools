@@ -1,0 +1,4 @@
+branch to itself at 1006 after 2 instructions
+A=00 B=22 X=0000 SP=00FF CC=D0
+0080: 00 22
+rc=0

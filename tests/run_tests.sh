@@ -68,9 +68,9 @@ allops_one() {    # $1 = source
 # sim test: assemble with as01 -b (ORG $1000), run, compare stdout and
 # "rc=N" with X.out (and stderr with X.err, if there is one).  Header
 # lines in the source: "; SIMARGS: ..." simulator options, "; ASARGS:
-# ..." as01 options, "; LINK: FILE ADDR" another source (relocatable),
-# linked by ld01 at ADDR, made S-records by objcopy01 and loaded after
-# the test's binary.  X.in, if there is one, is the standard input.
+# ..." as01 options, "; LINK: FILE LD01-OPTIONS..." another source in
+# tests/ (relocatable), linked by ld01 with those options (-T ADDR ...),
+# made S-records by objcopy01 and loaded after the test's binary.  X.in, if there is one, is the standard input.
 sim_one() {    # $1 = source
     local name base bin args asargs link more=() in=/dev/null
     base=$(basename "$1" .s)
@@ -82,10 +82,11 @@ sim_one() {    # $1 = source
     # shellcheck disable=SC2086
     if ! assemble "$1" "$bin" $asargs; then bad "$name" "as01 failed"; cat "$bin.err"; return; fi
     if [ -n "$link" ]; then
-        local lsrc=${link%% *} laddr=${link#* } lbase
+        # shellcheck disable=SC2086
+        local lsrc=${link%% *} lopts=${link#* } lbase
         lbase=$OUT/$base-$(basename "$lsrc" .s)
         if ! "$AS01" -w- -o "$lbase.o" "$ROOT/tests/$lsrc" >"$lbase.err" 2>&1 ||
-           ! "$LD01" -T "$laddr" -o "$lbase.out" "$lbase.o" >>"$lbase.err" 2>&1 ||
+           ! "$LD01" $lopts -o "$lbase.out" "$lbase.o" >>"$lbase.err" 2>&1 ||
            ! "$OBJCOPY01" -O srec "$lbase.out" "$lbase.srec" >>"$lbase.err" 2>&1; then
             bad "$name" "building $lsrc failed"; cat "$lbase.err"; return
         fi

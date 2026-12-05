@@ -4,43 +4,21 @@
  * split out of it with its history; m6801ops.c/.h are a copy of
  * mc6801-tools' ld/m6801ops.c/.h, kept in step with it.
  *
- * Loads a program (Motorola S-records, Intel hex, or a raw binary at
- * -a), runs it
- * from its entry point until it stops, and prints the registers and any
- * memory ranges asked for with -d.  The tests compare that output with
- * references, so the programs the tools build are run, not just compared
- * byte by byte.
+ * Loads programs (Motorola S-records, Intel hex, or raw binaries at -a;
+ * several files, each loaded over the ones before), runs them from the
+ * entry point until they stop, and prints the registers and any memory
+ * ranges asked for with -d.  The options are listed by --help and
+ * described in docs/sim6801.md and the man page.
  *
- * Memory is a flat 64 KB of RAM, initially zero.  The MC6801's internal
- * registers ($00-$1F) are ordinary memory, and there are no interrupts
- * apart from SWI.  The HD6301's own instructions (XGDX, SLP, AIM, OIM,
- * EIM, TIM) are illegal opcodes unless -c 6301 selects that processor.
+ * Memory is a flat 64 KB of RAM, initially zero, from --rom ADDR up
+ * read-only.  The MC6801's internal registers ($00-$1F) are ordinary
+ * memory.  The HD6301's own instructions (XGDX, SLP, AIM, OIM, EIM, TIM)
+ * are illegal opcodes unless -c 6301 selects that processor.
  *
- * usage: sim6801 [options] file
- *   -a addr       load a raw binary file at addr (default: S-records)
- *   -c cpu        the processor: 6801 or 6803 (the default), or 6301 or
- *                 6303 (the HD6301)
- *   -e addr       start at addr (default: the S9 record's address, the
- *                 Intel hex start address, or the reset vector at $FFFE)
- *   -s addr       initial stack pointer (default $00FF)
- *   -r addr       call the program as a subroutine returning to addr:
- *                 push addr as the return address, and stop there
- *   -x addr       stop when execution reaches addr (repeatable)
- *   -p addr       character output: when execution reaches addr, write
- *                 the character in A (CR as a newline) and return, like
- *                 the MC-10 ROM's output routine (repeatable)
- *   -w addr=word  store a 16-bit word before running (repeatable)
- *   -n count      stop after count instructions (otherwise running for
- *                 10 million instructions is an error)
- *   -d from-to    after the run, dump memory from from to to (repeatable)
- *   -t            trace each instruction on standard error
- *   -L            list: decode the loaded bytes as instructions (address,
- *                 opcode and mnemonic) instead of running them
- *
- * Numbers are C-style: 0x1234, 4660 or 011064.  Execution stops normally
- * (exit status 0) at a -x or -r address, at a branch or jump to itself
- * (the usual "halt" loop), at WAI or SLP, or after -n instructions; an illegal
- * opcode or a runaway program is an error (exit status 1).
+ * Execution stops normally (exit status 0) at a -x or -r address, at a
+ * branch or jump to itself (the usual "halt" loop), at WAI or SLP, or
+ * after -n instructions; an illegal opcode or a runaway program is an
+ * error (exit status 1).
  */
 
 #include <stdio.h>
@@ -75,14 +53,45 @@ static void fatal(const char *msg, const char *arg)
 	exit(1);
 }
 
-/* memory and the stack */
+/* memory and the stack.  The instruction's own bytes (opcode, operands,
+   immediate data) are fetched from mem[] directly; every other access goes
+   through read8()/write8(), where writes to the ROM (--rom) are ignored. */
+
+static unsigned rom_lo = 0x10000;	/* --rom: writes from here on are ignored */
+
+static unsigned read8(unsigned addr)
+{
+	return mem[addr & 0xFFFF];
+}
+
+static void write8(unsigned addr, unsigned value)
+{
+	addr &= 0xFFFF;
+	if (addr >= rom_lo)
+		return;			/* ROM ignores writes */
+	mem[addr] = value;
+}
 
 static unsigned read16(unsigned addr)
+{
+	unsigned hi = read8(addr);
+
+	return (hi << 8) | read8(addr + 1);
+}
+
+static void write16(unsigned addr, unsigned value)
+{
+	write8(addr, value >> 8);
+	write8(addr + 1, value & 0xFF);
+}
+
+/* memory without the CPU: the loader, -w, -d and fetches */
+static unsigned peek16(unsigned addr)
 {
 	return (mem[addr & 0xFFFF] << 8) | mem[(addr + 1) & 0xFFFF];
 }
 
-static void write16(unsigned addr, unsigned value)
+static void poke16(unsigned addr, unsigned value)
 {
 	mem[addr & 0xFFFF] = value >> 8;
 	mem[(addr + 1) & 0xFFFF] = value & 0xFF;
@@ -90,14 +99,14 @@ static void write16(unsigned addr, unsigned value)
 
 static void push8(unsigned value)
 {
-	mem[sp] = value;
+	write8(sp, value);
 	sp = (sp - 1) & 0xFFFF;
 }
 
 static unsigned pull8(void)
 {
 	sp = (sp + 1) & 0xFFFF;
-	return mem[sp];
+	return read8(sp);
 }
 
 /* 16-bit values go on the stack low byte first, so they read in order */
@@ -369,7 +378,7 @@ static enum stop step(void)
 		pc = (pc + 1) & 0xFFFF;
 		break;
 	case M_EXT:
-		ea = read16(pc);
+		ea = peek16(pc);
 		pc = (pc + 2) & 0xFFFF;
 		break;
 	case M_REL:
@@ -562,16 +571,16 @@ static enum stop step(void)
 		/* HD6301: N and Z from the result, V cleared, C kept */
 		switch (lo) {
 		case 0x1:	/* AIM */
-			mem[ea] = logic8(mask & mem[ea]);
+			write8(ea, logic8(mask & read8(ea)));
 			break;
 		case 0x2:	/* OIM */
-			mem[ea] = logic8(mask | mem[ea]);
+			write8(ea, logic8(mask | read8(ea)));
 			break;
 		case 0x5:	/* EIM */
-			mem[ea] = logic8(mask ^ mem[ea]);
+			write8(ea, logic8(mask ^ read8(ea)));
 			break;
 		case 0xB:	/* TIM */
-			logic8(mask & mem[ea]);
+			logic8(mask & read8(ea));
 			break;
 		}
 	} else if (op < 0x80) {
@@ -582,61 +591,70 @@ static enum stop step(void)
 			}
 			pc = ea;
 		} else {
-			m = rmw(lo, mem[ea]);
+			m = rmw(lo, read8(ea));
 			if (lo != 0xD)	/* TST doesn't write */
-				mem[ea] = m;
+				write8(ea, m);
 		}
 	} else {
 		int isb = op >= 0xC0;
 		unsigned *r = isb ? &b : &a;
 		unsigned d = (a << 8) | b;
 
+		/* the operand, read once (an I/O port may change on a read):
+		   immediate data is part of the instruction */
+		if (lo == 0x7 || lo == 0xD || lo == 0xF)
+			;		/* stores, BSR and JSR read nothing */
+		else if (lo == 0x3 || lo == 0xC || lo == 0xE)
+			m = mode == M_IMM16 ? peek16(ea) : read16(ea);
+		else
+			m = mode == M_IMM ? mem[ea] : read8(ea);
+
 		switch (lo) {
 		case 0x0:	/* SUB */
-			*r = sub8(*r, mem[ea], 0);
+			*r = sub8(*r, m, 0);
 			break;
 		case 0x1:	/* CMP */
-			sub8(*r, mem[ea], 0);
+			sub8(*r, m, 0);
 			break;
 		case 0x2:	/* SBC */
-			*r = sub8(*r, mem[ea], cc & CC_C);
+			*r = sub8(*r, m, cc & CC_C);
 			break;
 		case 0x3:	/* SUBD, ADDD */
-			d = isb ? add16(d, read16(ea)) : sub16(d, read16(ea));
+			d = isb ? add16(d, m) : sub16(d, m);
 			a = d >> 8;
 			b = d & 0xFF;
 			break;
 		case 0x4:	/* AND */
-			*r = logic8(*r & mem[ea]);
+			*r = logic8(*r & m);
 			break;
 		case 0x5:	/* BIT */
-			logic8(*r & mem[ea]);
+			logic8(*r & m);
 			break;
 		case 0x6:	/* LDA */
-			*r = logic8(mem[ea]);
+			*r = logic8(m);
 			break;
 		case 0x7:	/* STA */
-			mem[ea] = logic8(*r);
+			write8(ea, logic8(*r));
 			break;
 		case 0x8:	/* EOR */
-			*r = logic8(*r ^ mem[ea]);
+			*r = logic8(*r ^ m);
 			break;
 		case 0x9:	/* ADC */
-			*r = add8(*r, mem[ea], cc & CC_C);
+			*r = add8(*r, m, cc & CC_C);
 			break;
 		case 0xA:	/* ORA */
-			*r = logic8(*r | mem[ea]);
+			*r = logic8(*r | m);
 			break;
 		case 0xB:	/* ADD */
-			*r = add8(*r, mem[ea], 0);
+			*r = add8(*r, m, 0);
 			break;
 		case 0xC:	/* CPX, LDD */
 			if (isb) {
-				d = logic16(read16(ea));
+				d = logic16(m);
 				a = d >> 8;
 				b = d & 0xFF;
 			} else
-				sub16(x, read16(ea));
+				sub16(x, m);
 			break;
 		case 0xD:	/* BSR, JSR, STD */
 			if (isb)
@@ -648,9 +666,9 @@ static enum stop step(void)
 			break;
 		case 0xE:	/* LDS, LDX */
 			if (isb)
-				x = logic16(read16(ea));
+				x = logic16(m);
 			else
-				sp = logic16(read16(ea));
+				sp = logic16(m);
 			break;
 		case 0xF:	/* STS, STX */
 			write16(ea, logic16(isb ? x : sp));
@@ -821,26 +839,61 @@ static void list(void)
 
 /* the command line */
 
+/* a number: C-style (0x1234, 4660 or 011064), or $1234 */
 static unsigned number(const char *s, unsigned max)
 {
 	char *end;
-	unsigned long v = strtoul(s, &end, 0);
+	unsigned long v;
+	int base = 0;
 
+	if (*s == '$') {
+		s++;
+		base = 16;
+	}
+	v = strtoul(s, &end, base);
 	if (*s == 0 || *end != 0 || v > max)
 		fatal("bad number", s);
 	return v;
 }
 
+/* load one file (a raw binary at loadaddr if raw); returns 1 and sets
+   *entry if it gives a start address */
+static int load_file(const char *file, int raw, unsigned loadaddr,
+		     unsigned *entry)
+{
+	int have_entry = 0;
+	FILE *f;
+
+	if (!(f = fopen(file, raw ? "rb" : "r")))
+		fatal("cannot open", file);
+	if (raw)
+		load_binary(f, loadaddr);
+	else {
+		int c = getc(f);
+
+		ungetc(c, f);
+		if (c == ':')
+			have_entry = load_ihex(f, file, entry);
+		else
+			have_entry = load_srec(f, file, entry);
+	}
+	fclose(f);
+	return have_entry;
+}
+
 static void usage(FILE *f)
 {
 	fprintf(f,
-		"usage: %s [options] file\n"
-		"  -a addr       load a raw binary file at addr (default: S-records\n"
-		"                or Intel hex)\n"
+		"usage: %s [options] file...\n"
+		"  -a addr       load the next file as a raw binary at addr (default:\n"
+		"                S-records or Intel hex)\n"
 		"  -c cpu        the processor: 6801 or 6803 (the default), or 6301 or\n"
 		"                6303 (the HD6301)\n"
-		"  -e addr       start at addr (default: the file's start address, or\n"
-		"                the reset vector at $FFFE)\n"
+		"  -e, --entry addr\n"
+		"                start at addr (default: the last start address a file\n"
+		"                gives, or the reset vector at $FFFE)\n"
+		"  --reset       start at the address in the reset vector ($FFFE)\n"
+		"  --rom addr    memory from addr to $FFFF is ROM: writes are ignored\n"
 		"  -s addr       initial stack pointer (default $00FF)\n"
 		"  -r addr       call the program as a subroutine returning to addr\n"
 		"  -x addr       stop when execution reaches addr (repeatable)\n"
@@ -869,24 +922,36 @@ int main(int argc, char **argv)
 		"instruction count reached", "illegal opcode", "SLP",
 	};
 	unsigned dumps[MAXADDRS][2], ndumps = 0;
+	unsigned words[MAXADDRS][2], nwords = 0;
 	unsigned long count = 0, limit = RUNAWAY;
 	int have_limit = 0, have_entry = 0, raw = 0, listing = 0;
 	unsigned loadaddr = 0, entry = 0, i;
-	int have_return = 0, have_start = 0;
+	int have_return = 0, have_start = 0, reset = 0, nfiles = 0;
 	unsigned retaddr = 0, start = 0;
-	const char *file;
 	enum stop why;
-	FILE *f;
 	int argn;
 
 	m6801_init_ops();
 	sp = 0x00FF;
 	cc = 0xC0 | CC_I;
 
-	for (argn = 1; argn < argc && argv[argn][0] == '-'; argn++) {
+	/* options and files in any order; the files are loaded in order,
+	   each over the ones before, before -w and the run */
+	for (argn = 1; argn < argc; argn++) {
 		const char *opt = argv[argn];
 		const char *arg;
 
+		if (opt[0] != '-' || opt[1] == 0) {
+			unsigned e;
+
+			if (load_file(opt, raw, loadaddr, &e)) {
+				entry = e;	/* the last one wins */
+				have_entry = 1;
+			}
+			raw = 0;
+			nfiles++;
+			continue;
+		}
 		if (strcmp(opt, "-h") == 0 || strcmp(opt, "--help") == 0) {
 			usage(stdout);
 			return 0;
@@ -903,9 +968,20 @@ int main(int argc, char **argv)
 			listing = 1;
 			continue;
 		}
-		if (strlen(opt) != 2 || ++argn >= argc)
+		if (strcmp(opt, "--reset") == 0) {
+			reset = 1;
+			continue;
+		}
+		if (++argn >= argc)
 			bad_usage();
 		arg = argv[argn];
+		if (strcmp(opt, "--entry") == 0)
+			opt = "-e";
+		else if (strcmp(opt, "--rom") == 0) {
+			rom_lo = number(arg, 0xFFFF);
+			continue;
+		} else if (strlen(opt) != 2)
+			bad_usage();
 		switch (opt[1]) {
 		case 'a':
 			loadaddr = number(arg, 0xFFFF);
@@ -946,12 +1022,15 @@ int main(int argc, char **argv)
 			{
 				char buf[64], *eq;
 
+				if (nwords == MAXADDRS)
+					fatal("too many -w words", 0);
 				if (strlen(arg) >= sizeof buf
 				    || !(eq = strchr(strcpy(buf, arg), '=')))
 					fatal("bad -w argument", arg);
 				*eq = 0;
-				write16(number(buf, 0xFFFF),
-					number(eq + 1, 0xFFFF));
+				words[nwords][0] = number(buf, 0xFFFF);
+				words[nwords][1] = number(eq + 1, 0xFFFF);
+				nwords++;
 			}
 			break;
 		case 'n':
@@ -965,7 +1044,7 @@ int main(int argc, char **argv)
 				if (ndumps == MAXADDRS)
 					fatal("too many -d ranges", 0);
 				if (strlen(arg) >= sizeof buf
-				    || !(dash = strchr(strcpy(buf, arg), '-')))
+				    || !(dash = strchr(strcpy(buf, arg + (*arg == '$')), '-')))
 					fatal("bad -d argument", arg);
 				*dash = 0;
 				dumps[ndumps][0] = number(buf, 0xFFFF);
@@ -979,31 +1058,18 @@ int main(int argc, char **argv)
 			bad_usage();
 		}
 	}
-	if (argn != argc - 1)
+	if (nfiles == 0 || raw)		/* no file, or -a with no file after it */
 		bad_usage();
-	file = argv[argn];
-
-	if (!(f = fopen(file, raw ? "rb" : "r")))
-		fatal("cannot open", file);
-	if (raw)
-		load_binary(f, loadaddr);
-	else {
-		int c = getc(f);
-
-		ungetc(c, f);
-		if (c == ':')
-			have_entry = load_ihex(f, file, &entry);
-		else
-			have_entry = load_srec(f, file, &entry);
-	}
-	fclose(f);
+	for (i = 0; i < nwords; i++)
+		poke16(words[i][0], words[i][1]);
 
 	if (listing) {
 		list();
 		return 0;
 	}
 
-	pc = have_start ? start : have_entry ? entry : read16(0xFFFE);
+	pc = have_start ? start : have_entry && !reset ? entry
+	    : peek16(0xFFFE);
 	if (have_return)
 		push16(retaddr);
 
