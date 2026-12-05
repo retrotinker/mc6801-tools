@@ -19,7 +19,12 @@ LD=$top/ld/ld01
 AR=$top/ar/ar01
 OD=$top/ld/objdump01
 OC=$top/ld/objcopy01
-SIM=$tests/sim/sim6801
+# the MC6801 simulator, from the sim6801 project
+# (https://github.com/retrotinker/sim6801), 1.0.0 or later
+SIM=$(command -v "${SIM6801:-sim6801}") || {
+	echo "${SIM6801:-sim6801} not found (https://github.com/retrotinker/sim6801)" >&2
+	exit 2
+}
 CASDEC=$tests/sim/casdec
 
 update=0
