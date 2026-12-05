@@ -550,6 +550,22 @@ PUBLIC void noload_data(char *fname, char *aname, int seg, char *sectname)
 	putstrn(" is NOLOAD");
 }
 
+/* a module whose header's revision byte names no processor ld01 knows */
+
+PUBLIC void unknown_cpu(char *fname, char *aname, int revision)
+{
+	++errcount;
+	refer();
+	putmodule(fname, aname);
+	putstr(": unknown processor (revision ");
+	if (revision >= 100)
+		putbyte('0' + revision / 100);
+	if (revision >= 10)
+		putbyte('0' + revision / 10 % 10);
+	putbyte('0' + revision % 10);
+	putstrn(") in the module header");
+}
+
 /* a one-byte relocation that doesn't fit: a direct address or indexed
    offset outside $00-$FF, or a branch out of range; name is the symbol,
    or null for offset in this module's counter seg */

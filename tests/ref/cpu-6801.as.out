@@ -1,0 +1,9 @@
+00003                   	CPU	6303
+*****                                   ^a different processor is already chosen
+00004                   	CPU	6301		; the same processor again
+*****                                   ^a different processor is already chosen
+00005 0000   18         	xgdx
+*****                           ^not an MC6801 instruction (use -c 6301)
+
+00003 errors
+00000 warnings

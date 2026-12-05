@@ -19,6 +19,12 @@
 #define ld_roundup( num, boundary, type ) \
 	(((num) + ((boundary) - 1)) & (type) ~((boundary) - 1))
 
+/* the module header's revision byte, written by as01: the processor */
+
+#define OBJ_CPU_M6801 0		/* MC6801 (every object before as01 -c) */
+				/* 1 is reserved for the MC6800 */
+#define OBJ_CPU_HD6301 2	/* HD6301: as01 -c 6301 */
+
 #define MAX_OFFSET_SIZE 4
 #define NSEG 16
 

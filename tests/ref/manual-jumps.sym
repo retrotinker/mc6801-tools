@@ -1,0 +1,5 @@
+0 00D9 ---R- done
+0 0002 ---R- loop
+0 0000 --IR- putc
+0 0000 EN-R- start
+0 0011 ---R- table

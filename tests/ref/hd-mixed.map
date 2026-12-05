@@ -1,0 +1,16 @@
+hd6301          +hd6301.o
+hddef           +hddef.o
+Section         Address  Size     Load
+.text           0000e000 00000026
+    0000e000 00000025 hd6301.o(LOC0)
+    0000e025 00000001 hddef.o(LOC0)
+.zpage          00000080 00000002
+    00000080 00000002 hd6301.o(LOC5)
+
+              hd6301                 FIELD  0  00000004  a
+              hd6301                    zp  5  00000080  r
+              hd6301                 later  0  0000e024  r
+              hd6301               hdstart  0  0000e000  R N
+              hd6301                   fwd  0  00000040  a
+               hddef                   ext  0  00000042  A
+               hddef                 hdsub  0  0000e025  R

@@ -3,7 +3,9 @@
 
 Reads the mnemonic list from as/keywords.c, assembles each instruction in
 every addressing mode with as01, and takes the opcodes from the listing, so
-the table always matches what the assembler really emits.
+the table always matches what the assembler really emits.  The HD6301's
+own instructions (routines BITOP and HINHER in the table) are assembled
+with -c 6301, the mask instructions with a mask before the address.
 
 usage: gen-opcodes.py <keywords.c> <as01> > opcodes.md
 """
@@ -22,6 +24,7 @@ DESCRIPTIONS = {
     "ADDA": "Add to A",
     "ADDB": "Add to B",
     "ADDD": "Add to D",
+    "AIM": "AND mask into memory (HD6301)",
     "ANDA": "AND into A",
     "ANDB": "AND into B",
     "ASL": "Arithmetic shift left memory",
@@ -72,6 +75,7 @@ DESCRIPTIONS = {
     "DECB": "Decrement B",
     "DES": "Decrement stack pointer",
     "DEX": "Decrement X",
+    "EIM": "Exclusive OR mask into memory (HD6301)",
     "EORA": "Exclusive OR into A",
     "EORB": "Exclusive OR into B",
     "INC": "Increment memory",
@@ -99,6 +103,7 @@ DESCRIPTIONS = {
     "NEGA": "Negate A",
     "NEGB": "Negate B",
     "NOP": "No operation",
+    "OIM": "OR mask into memory (HD6301)",
     "ORAA": "OR into A",
     "ORAB": "OR into B",
     "PSHA": "Push A",
@@ -121,6 +126,7 @@ DESCRIPTIONS = {
     "SEC": "Set carry",
     "SEI": "Set interrupt mask",
     "SEV": "Set overflow",
+    "SLP": "Sleep until an interrupt (HD6301)",
     "STAA": "Store A",
     "STAB": "Store B",
     "STD": "Store D",
@@ -133,6 +139,7 @@ DESCRIPTIONS = {
     "TAB": "Transfer A to B",
     "TAP": "Transfer A to condition codes",
     "TBA": "Transfer B to A",
+    "TIM": "Test memory with a mask (HD6301)",
     "TPA": "Transfer condition codes to A",
     "TST": "Test memory",
     "TSTA": "Test A",
@@ -140,6 +147,7 @@ DESCRIPTIONS = {
     "TSX": "Transfer stack pointer + 1 to X",
     "TXS": "Transfer X - 1 to stack pointer",
     "WAI": "Wait for interrupt",
+    "XGDX": "Exchange D and X (HD6301)",
 }
 
 # addressing mode -> operand used to try it
@@ -152,25 +160,34 @@ MODES = [
     ("REL", "*"),
 ]
 
-LISTING_LINE = re.compile(r"^\d{5} [0-9A-F]{4}\s+([0-9A-F]{2})\s")
+# the HD6301's mask instructions: the mask, then a direct address or an
+# indexed offset
+BITOP_OPERANDS = {"DIR": "#1,$80", "IDX": "#1,0,x"}
+
+# the keywords.c routines of the HD6301's own instructions
+HD6301_ROUTINES = ("BITOP", "HINHER")
+
+# (an HD6301 mask follows the opcode as a postbyte)
+LISTING_LINE = re.compile(r"^\d{5} [0-9A-F]{4}\s+([0-9A-F]{2})(?:[0-9A-F]{2})?\s")
 
 
 def mnemonics(keywords_c):
-    """Return the hardware mnemonics from the ops[] table."""
+    """Return the hardware mnemonics from the ops[] table, with their
+    routines."""
     text = open(keywords_c).read()
     text = text[text.index("/* hardware ops."):]
     for m in re.finditer(r"\d+,((?:\s*'[A-Z0-9]',)+)\s*([A-Z]+),", text):
-        yield "".join(re.findall(r"'(.)'", m.group(1)))
+        yield "".join(re.findall(r"'(.)'", m.group(1))), m.group(2)
 
 
-def opcode(as01, workdir, mnemonic, operand):
+def opcode(as01, workdir, mnemonic, operand, options):
     """Assemble one instruction; return its opcode, or None if illegal."""
     src = os.path.join(workdir, "t.s")
     lst = os.path.join(workdir, "t.lst")
     with open(src, "w") as f:
         f.write("\t%s\t%s\n" % (mnemonic.lower(), operand))
-    subprocess.run([as01, src, "-l", lst], stdout=subprocess.DEVNULL,
-                   stderr=subprocess.DEVNULL)
+    subprocess.run([as01] + options + [src, "-l", lst],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     lines = open(lst).read().splitlines()
     if any(line.startswith("*****") for line in lines):
         return None
@@ -183,13 +200,26 @@ def opcode(as01, workdir, mnemonic, operand):
 
 def main():
     keywords_c, as01 = sys.argv[1], os.path.abspath(sys.argv[2])
-    names = sorted(set(mnemonics(keywords_c)))
+    # the long branches (LONG) are not instructions of their own: each
+    # is assembled as a branch, a jump or both
+    routines = dict((name, routine)
+                    for name, routine in mnemonics(keywords_c)
+                    if routine != "LONG")
+    names = sorted(routines)
     rows = []
     with tempfile.TemporaryDirectory() as workdir:
         for name in names:
+            options = []
+            if routines[name] in HD6301_ROUTINES:
+                options = ["-c", "6301"]
             codes = []
             for mode, operand in MODES:
-                code = opcode(as01, workdir, name, operand)
+                if routines[name] == "BITOP":
+                    operand = BITOP_OPERANDS.get(mode)
+                    if operand is None:
+                        codes.append(None)
+                        continue
+                code = opcode(as01, workdir, name, operand, options)
                 codes.append(code)
             # "*" is also a valid extended address, so it only means
             # relative for instructions with no memory modes

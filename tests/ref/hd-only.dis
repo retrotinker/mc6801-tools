@@ -1,0 +1,18 @@
+DISASSEMBLY
+e000  18        hdstart  xgdx
+e001  1a                 slp
+e002  71 fe 20           aim    #$fe,$20
+e005  72 01 80           oim    #$01,zp
+e008  75 80 81           eim    #$80,$81
+e00b  7b 0f 42           tim    #$0f,ext
+e00e  71 7f 80           aim    #$7f,zp
+e011  61 fe 04           aim    #$fe,$04,x
+e014  62 00 00           oim    #$00,$00,x
+e017  65 55 04           eim    #$55,$04,x
+e01a  6b ff ff           tim    #$ff,$ff,x
+e01d  7b 01 40           tim    #$01,fwd
+e020  a6 00              ldaa   $00,x
+e022  20 fe              bra    *
+e024  00        later    fcb    $00
+e025  39        hdsub    rts
+

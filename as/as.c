@@ -1,8 +1,9 @@
 /* as.c - assembler */
 
 /*
-  usage: as01 [-gkuvw] [-b binfile] [-l [listfile]] [-m [listfile]]
-              [-n name] [-o objfile] [-s symfile] [-t n] [srcfile]
+  usage: as01 [-gkuvw] [-b binfile] [-c cpu] [-l [listfile]]
+              [-m [listfile]] [-n name] [-o objfile] [-s symfile] [-t n]
+              [srcfile]
   in any order (but no repeated file options)
 */
 
@@ -30,6 +31,7 @@ PRIVATE char *binfilename = 0;
 PRIVATE char *objfilename = 0;
 PRIVATE int keep_bad_output = 0;
 
+FORWARD unsigned char cpuname P((char *name));
 FORWARD void initp1 P((void));
 FORWARD int my_creat P((char *name, char *message));
 FORWARD void process_args P((int argc, char **argv));
@@ -99,6 +101,21 @@ PUBLIC void finishup(void)
 	exit(toterr != 0 ? 1 : 0);	/* should close output files and check */
 }
 
+/* the processor -c names: as for the CPU directive (pcpu()) */
+
+PRIVATE unsigned char cpuname(char *name)
+{
+	if (strcmp(name, "6801") == 0 || strcmp(name, "6803") == 0)
+		return CPU_6801;
+	if (strcmp(name, "6301") == 0 || strcmp(name, "6303") == 0)
+		return CPU_6301;
+	outfd = STDOUT;		/* where as_abort() writes */
+	writes("as01: unknown processor ");
+	writes(name);
+	writesn(" (use 6801, 6803, 6301 or 6303)");
+	exit(1);
+}
+
 /* initialise constant nonzero values */
 
 PRIVATE void initp1(void)
@@ -119,7 +136,11 @@ PUBLIC void initp1p2(void)
 	register struct lc_s *lcp;
 
 	dirty_pass = 0;
+	lbranches = 0;		/* counted again from the start */
 	dpagemask = 0;		/* DPAGE applies from where it appears */
+	cpu = cpu_option;	/* a CPU directive applies from where it is */
+	cpu_chosen = cpu_given;
+	instr_seen = FALSE;
 	ifflag = TRUE;
 	pedata = UNDBIT;	/* program entry point not defined */
 	blockstak = hid_blockstak + MAXBLOCK;
@@ -197,6 +218,14 @@ PRIVATE void process_args(int argc, char **argv)
 						  nextarg,
 						  "error creating binary file");
 				binaryg = TRUE;
+				--argc;
+				++argv;
+				break;
+			case 'c':
+				if (!isnextarg || cpu_given)
+					usage();
+				cpu = cpu_option = cpuname(nextarg);
+				cpu_chosen = cpu_given = TRUE;
 				--argc;
 				++argv;
 				break;
@@ -310,6 +339,7 @@ PRIVATE void summ_number(unsigned num)
 PRIVATE void usage(void)
 {
 	as_abort
-	    ("usage: as01 [-gkuvw] [-b binfile] [-l [listfile]] [-m [listfile]]\n"
-	     "                  [-n name] [-o objfile] [-s symfile] [-t n] [srcfile]");
+	    ("usage: as01 [-gkuvw] [-b binfile] [-c cpu] [-l [listfile]]\n"
+	     "                  [-m [listfile]] [-n name] [-o objfile] [-s symfile]\n"
+	     "                  [-t n] [srcfile]");
 }

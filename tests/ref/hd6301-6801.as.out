@@ -1,0 +1,27 @@
+00013 0000   18         hdstart	xgdx			; 18
+*****                           ^not an MC6801 instruction (use -c 6301)
+00014 0001   1A         	slp			; 1A
+*****                           ^not an MC6801 instruction (use -c 6301)
+00015 0002   71FE   20  	aim	#$FE,$20	; 71 FE 20: direct, an absolute address
+*****                           ^not an MC6801 instruction (use -c 6301)
+00016 0005   7201   00> 	oim	#$01,zp		; 72 01 zp: direct, a DPAGE label
+*****                           ^not an MC6801 instruction (use -c 6301)
+00017 0008   7580   01> 	eim	#$80,zp+1	; 75 80 zp+1
+*****                           ^not an MC6801 instruction (use -c 6301)
+00018 000B   7B0F   00> 	tim	#$0F,ext	; 7B 0F ext: direct, an import
+*****                           ^not an MC6801 instruction (use -c 6301)
+00019 000E   717F   00> 	aim	#$7F,<zp	; 71 7F zp: direct, forced
+*****                           ^not an MC6801 instruction (use -c 6301)
+00020 0011   61FE   04  	aim	#$FE,4,x	; 61 FE 04: indexed
+*****                           ^not an MC6801 instruction (use -c 6301)
+00021 0014   6200   00  	oim	#0,,x		; 62 00 00: indexed, offset 0; a mask of 0
+*****                           ^not an MC6801 instruction (use -c 6301)
+00022 0017   6555   04  	eim	#$55,FIELD,x	; 65 55 04: an EQU offset
+*****                           ^not an MC6801 instruction (use -c 6301)
+00023 001A   6BFF   FF  	tim	#-1,255,x	; 6B FF FF: the largest offset; -1 is $FF
+*****                           ^not an MC6801 instruction (use -c 6301)
+00024 001D   7B01   40  	tim	#1,fwd		; 7B 01 40: a forward reference
+*****                           ^not an MC6801 instruction (use -c 6301)
+
+00012 errors
+00000 warnings

@@ -1,0 +1,7 @@
+DISASSEMBLY
+1000  18        start    fcb    $18
+1001  1a                 fcb    $1a
+1002  71                 fcb    $71
+1003  fe 20 61           ldx    $2061
+1006  fe 04 39           ldx    $0439
+

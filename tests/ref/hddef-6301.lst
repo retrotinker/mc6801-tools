@@ -1,0 +1,12 @@
+00001                   ; hddef.s - ext for hd6301.s: assembled for the MC6801 (a mixed link)
+00002                   ; and with -c 6301 (an HD6301-only one)
+00003                   	EXPORT	ext
+00004             0042  ext	EQU	$42
+00005                   	EXPORT	hdsub
+00006 0000   39         hdsub	rts
+
+Symbols:
+ext                         0 0042 A E hdsub                       0 0000 R E 
+
+00000 errors
+00000 warnings

@@ -44,6 +44,7 @@
 #define offsetof(struc, mem) ((size_t) &((struc *) 0)->mem)
 #define memsizeof(struc, mem) sizeof(((struc *) 0)->mem)
 
+PRIVATE unsigned char cpu;	/* a_cpu: A_M6801, or A_HD6301 if a module is */
 PRIVATE fastin_t curseg;	/* current segment, 0 to $F */
 PRIVATE unsigned nsym;		/* number of symbols written */
 PRIVATE unsigned relocsize;	/* current relocation size 1, 2 or 4 */
@@ -98,11 +99,19 @@ PUBLIC void write_elks(char *outfilename, bool_pt argsepid,
 	script_mark_imports();
 
 	/* allocate each loaded module's common blocks, in multiples of 4
-	   bytes, and check for undefined symbols */
+	   bytes, and check for undefined symbols; the program is for the
+	   HD6301 if any module is (the others run on it too) */
+	cpu = A_M6801;
 	for (modptr = modfirst; modptr != NUL_PTR; modptr = modptr->modnext)
 		if (modptr->loadflag) {
 			register struct symstruct **symparray;
 			register struct symstruct *symptr;
+
+			if (modptr->cpu == OBJ_CPU_HD6301)
+				cpu = A_HD6301;
+			else if (modptr->cpu != OBJ_CPU_M6801)
+				unknown_cpu(modptr->filename,
+					    modptr->archentry, modptr->cpu);
 
 			for (symparray = modptr->symparray;
 			     (symptr = *symparray) != NUL_PTR; ++symparray)
@@ -451,7 +460,7 @@ PRIVATE void writeheader(void)
 	header.a_magic[0] = A_MAGIC0;
 	header.a_magic[1] = A_MAGIC1;
 	header.a_flags = sepid ? A_SEP : A_EXEC;
-	header.a_cpu = A_M6801;
+	header.a_cpu = cpu;
 	header.a_hdrlen = FILEHEADERLENGTH;
 	offtocn((char *)&header.a_text, lay_text_end - lay_text_start,
 		sizeof header.a_text);

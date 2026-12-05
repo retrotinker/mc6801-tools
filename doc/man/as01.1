@@ -1,12 +1,14 @@
 '\" t
 .TH AS01 1 "October 2026" "mc6801-tools" "mc6801-tools Manual"
 .SH NAME
-as01 \- assembler for the Motorola MC6801/MC6803
+as01 \- assembler for the Motorola MC6801/MC6803 and the Hitachi HD6301/HD6303
 .SH SYNOPSIS
 .B as01
 .RB [ \-gkuvw ]
 .RB [ \-b
 .IR binfile ]
+.RB [ \-c
+.IR cpu ]
 .RB [ \-l
 .RI [ listfile ]]
 .RB [ \-m
@@ -22,14 +24,20 @@ as01 \- assembler for the Motorola MC6801/MC6803
 .RI [ srcfile ]
 .SH DESCRIPTION
 .B as01
-assembles one MC6801 source file.
+assembles one MC6801 source file
+(or HD6301 source file, with
+.B \-c 6301
+or a
+.B CPU
+directive).
 It writes a relocatable object file in Introl linkable binary format
 for
 .BR ld01 (1),
 an absolute binary image, or both.
 It can also write a listing and a symbol table.
 .PP
-The assembler makes two passes over the source.
+The assembler makes at least three passes over the source, and more
+while the sizes of instructions are still changing.
 If
 .I srcfile
 is omitted, it reads standard input.
@@ -56,6 +64,31 @@ areas are filled with zeros.
 .BR IMPORT ,
 .B .GLOBL
 and other external references are not allowed in this mode.
+.TP
+.BI \-c " cpu"
+Assemble for the processor
+.IR cpu :
+.B 6801
+or
+.B 6803
+(the Motorola MC6801, the default), or
+.B 6301
+or
+.B 6303
+(the Hitachi HD6301, which has the MC6801\(aqs instructions and also
+.BR AIM ,
+.BR OIM ,
+.BR EIM ,
+.BR TIM ,
+.B XGDX
+and
+.BR SLP ).
+An HD6301 instruction is an error for the MC6801.
+The object file records the processor (see
+.BR "HD6301" ).
+Any other
+.I cpu
+is an error.
 .TP
 .B \-g
 Put only global (exported and imported) symbols in the object file.
@@ -239,6 +272,88 @@ and
 .B JMP
 have no direct mode on the MC6801 and always use extended
 for non\-indexed operands.
+.SS Long branches
+A branch reaches \-128 to +127 bytes from the next instruction
+(further, the assembler reports \(lqaddress out of bounds\(rq).
+The long branches, named as on the 6809, reach any address:
+.TS
+l l l.
+\fBlbra\fP	\fBbra\fP	or \fBjmp\fP (extended)
+\fBlbsr\fP	\fBbsr\fP	or \fBjsr\fP (extended)
+\fBlb\fP\fIcc\fP	\fBb\fP\fIcc\fP	or the opposite branch over a \fBjmp\fP (5 bytes)
+.TE
+.PP
+where
+.I cc
+is
+.BR hi ,
+.BR ls ,
+.B cc
+(or
+.BR hs ),
+.B cs
+(or
+.BR lo ),
+.BR ne ,
+.BR eq ,
+.BR vc ,
+.BR vs ,
+.BR pl ,
+.BR mi ,
+.BR ge ,
+.BR lt ,
+.B gt
+or
+.BR le .
+There is no
+.BR lbrn ;
+use
+.BR brn .
+The short form is used when the target is in this module, in the same
+location counter (or both are absolute), and in reach; an imported
+target, one in another counter, or an absolute address in a
+relocatable module gets the long form.
+Branches start short and are made long when a pass finds them out of
+reach, and then stay long, while the passes go on until no label moves;
+so a branch whose target came nearer in a later pass may be left long.
+.SS HD6301
+With
+.B \-c 6301
+or
+.BR "CPU 6301" ,
+the HD6301\(aqs own instructions are accepted:
+.TS
+l l.
+\fBxgdx\fP	exchange D and X
+\fBslp\fP	sleep until an interrupt
+\fBaim #$FE,$20\fP	AND the mask into a page\-zero byte
+\fBoim #$01,4,x\fP	OR the mask into an indexed byte
+\fBeim #$80,,x\fP	exclusive\-OR the mask into a byte
+\fBtim #$0F,count\fP	test the byte with the mask
+.TE
+.PP
+.BR AIM ,
+.BR OIM ,
+.B EIM
+and
+.B TIM
+take an absolute 8\-bit mask, then a direct address or an indexed
+offset (0\-255); they have no extended mode, so the address must be in
+page zero: an absolute address in $00\-$FF, a symbol of a
+.B DPAGE
+counter, or an import (or any address forced with
+.BR < ),
+which
+.BR ld01 (1)
+checks.
+Otherwise the assembler reports \(lqpage\-zero address required\(rq
+(\(lqaddress out of bounds\(rq for an absolute address).
+.PP
+The object file\(aqs module header records the processor in its
+revision byte: 0 for the MC6801 (as in every object file from earlier
+versions), 2 for the HD6301.
+.BR ld01 (1)
+marks an executable that links an HD6301 module for the HD6301.
 .SH DIRECTIVES
 Alternative spellings are separated by
 .BR / .
@@ -397,6 +512,19 @@ Invoke it as
 .IR arg1 , arg2 ...
 .SS Other
 .TP
+.BI CPU " cpu"
+Choose the processor, as
+.B \-c
+does
+.RB ( 6801 ", " 6803 ", " 6301
+or
+.BR 6303 ).
+It must come before the first instruction, and agree with
+.B \-c
+and any other
+.BR CPU :
+a module is for one processor.
+.TP
 .BR INCLUDE / GET " \fIfile\fP"
 Assemble the contents of
 .IR file .
@@ -442,6 +570,12 @@ Assemble an absolute image with no linking step:
 .PP
 .RS
 .B as01 \-b prog.bin prog.s
+.RE
+.PP
+Assemble a module for the HD6301:
+.PP
+.RS
+.B as01 \-c 6301 \-o bits.o bits.s
 .RE
 .SH DIAGNOSTICS
 Errors and warnings are shown in the listing under the offending line,

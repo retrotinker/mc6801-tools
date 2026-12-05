@@ -1,4 +1,6 @@
+ok   bits.s
 ok   crt0.s
+ok   jumps.s
 ok   mc10.ld
 ok   prog.s
 ok   rom.ld

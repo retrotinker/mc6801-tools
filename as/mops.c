@@ -210,6 +210,63 @@ PUBLIC void malter(void)
 	doaltind();
 }
 
+/* HD6301 bit operations (AIM, OIM, EIM, TIM): #mask,addr in page zero
+   or #mask,offset,X; three bytes, the mask in the postbyte */
+
+PUBLIC void mbitop(void)
+{
+	opcode_t mask;
+	bool_t byteflag;	/* direct forced by '<' */
+
+	mcount += 0x3;
+	haspostb = TRUE;	/* a mask of 0 is written too */
+	if (sym != IMMEDIATE)
+		error(ILLMOD);	/* (then taken as the mask) */
+	else
+		getsym();
+	expres();		/* the mask: an absolute byte */
+	chkabs();
+	checkdatabounds();
+	mask = (opcode_t) lastexp.offset;
+	getcomma();
+	if (sym == COMMA) {	/* ",X": offset 0 */
+		getsym();
+		lastexp.offset = 0;
+		lastexp.data = 0;
+		indreg(MAXINDREG);
+	} else {
+		byteflag = FALSE;
+		if (sym == LESSTHAN) {
+			byteflag = TRUE;
+			getsym();
+		} else if (sym == GREATERTHAN) {
+			error(ILLMOD);	/* no extended addressing */
+			getsym();
+		}
+		expres();
+		if (sym == COMMA) {	/* indexed: offset 0-255 */
+			getsym();
+			if (indreg(MAXINDREG) != NOREG
+			    && !is8bitadr(lastexp.offset))
+				error(ILLMOD);
+		} else {
+			/* direct, the only other mode: an absolute address
+			   in page zero, a page-zero (DPAGE) label, an import
+			   or any address forced by '<' (ld01 checks the
+			   relocated ones) */
+			opcode |= 0x10;
+			if (pass2 && !(lastexp.data & (IMPBIT | UNDBIT))) {
+				if (lastexp.data & RELBIT && !byteflag
+				    && !dpagerel())
+					error(PAGE0REQ);
+				else if (!is8bitadr(lastexp.offset))
+					error(ABOUNDS);
+			}
+		}
+	}
+	postb = mask;
+}
+
 /* immediate ops */
 
 PUBLIC void mimmed(void)
@@ -266,6 +323,63 @@ PRIVATE void mshort2(void)
 			if (!is8bitsignedoffset(lastexp.offset))
 				error(ABOUNDS);
 		}
+	}
+}
+
+/* long branches: LBRA, LBSR and LBcc, made BRA, BSR or Bcc when the
+   target is in reach, otherwise JMP, JSR or the opposite branch over a
+   JMP. An instruction starts short and, once long in a pass, stays long
+   in the later ones (lbfar, by its number in the pass), so sizes only
+   grow and the passes, repeated while labels move, come to an end */
+
+PRIVATE unsigned char *lbfar;	/* 1 for each long branch made long */
+PRIVATE unsigned lbfarsize;	/* entries allocated in lbfar */
+
+PUBLIC void mlong(void)
+{
+	unsigned n;
+	bool_t far;
+
+	expres();
+	if ((n = lbranches++) >= lbfarsize) {
+		lbfar = asrealloc(lbfar, lbfarsize = n + 64);
+		memset(lbfar + n, 0, lbfarsize - n);
+	}
+	if (!(far = lbfar[n])) {
+		if (lastexp.data & UNDBIT) {
+			/* not yet defined: a forward reference in the
+			   first pass is taken to be near, and so is an
+			   EQU of a later label in the second (one more
+			   pass follows, to find it); after that, it is
+			   imported (-u) or an error */
+			if (pass == 1)
+				dirty_pass = TRUE;
+			far = pass > 1;
+		} else if (lastexp.data & IMPBIT)
+			far = TRUE;
+		else if (lastexp.data & RELBIT
+			 ? (lastexp.data ^ lcdata) & (RELBIT | SEGM)
+			 : lcdata & RELBIT)
+			/* in another counter, or absolute while this code
+			   is relocatable: the distance is not known */
+			far = TRUE;
+		else
+			far = !is8bitsignedoffset(lastexp.offset - (lc + 0x2));
+		lbfar[n] = far;
+	}
+	if (!far) {		/* BRA, BSR or Bcc */
+		mcount += 0x2;
+		lastexp.offset -= lc + 0x2;
+		lastexp.data &= ~(RELBIT | SEGM);
+	} else if (opcode == BRA_OPCODE || opcode == BSR_OPCODE) {
+		/* JMP or JSR extended */
+		opcode = opcode == BRA_OPCODE ? JMP_OPCODE : JSR_OPCODE;
+		mcount += 0x3;
+	} else {		/* the opposite branch over a JMP */
+		page = opcode ^ 0x1;
+		opcode = 0x3;	/* to the next instruction */
+		postb = JMP_OPCODE;
+		mcount += 0x5;
 	}
 }
 

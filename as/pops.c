@@ -892,6 +892,45 @@ PUBLIC void pdpage(void)
 	}
 }
 
+/* CPU pseudo-op: the processor, as -c names it (as.c's cpuname());
+   a module is for one processor, so it must agree with -c and any
+   other CPU, and come before the first instruction */
+
+PUBLIC void pcpu(void)
+{
+	unsigned char newcpu;
+	char *operand;
+
+	if (label != NUL_PTR)
+		labelerror(ILLAB);
+	operand = symname;
+	absexpres();
+	if (lastexp.data & UNDBIT)
+		return;
+	symname = operand;	/* errors are shown under the processor */
+	switch (lastexp.offset) {
+	case 6801:
+	case 6803:
+		newcpu = CPU_6801;
+		break;
+	case 6301:
+	case 6303:
+		newcpu = CPU_6301;
+		break;
+	default:
+		error(CPUUNK);
+		return;
+	}
+	if (instr_seen)
+		error(CPULATE);
+	else if (cpu_chosen && newcpu != cpu)
+		error(CPUDIFF);
+	else {
+		cpu = newcpu;
+		cpu_chosen = TRUE;
+	}
+}
+
 /* .MACLIST pseudo-op */
 
 PUBLIC void pmaclist(void)

@@ -218,7 +218,7 @@ from the start of the module, and becomes `$435E` once linked at
 ## Invoking as01
 
 ```
-as01 [-gkuvw] [-b binfile] [-l [listfile]] [-m [listfile]]
+as01 [-gkuvw] [-b binfile] [-c cpu] [-l [listfile]] [-m [listfile]]
      [-n name] [-o objfile] [-s symfile] [-t n] [srcfile]
 ```
 
@@ -226,6 +226,7 @@ as01 [-gkuvw] [-b binfile] [-l [listfile]] [-m [listfile]]
 |:-------|:--------|
 | `-o objfile` | Write a relocatable object file |
 | `-b binfile` | Write an absolute binary image (see Section \ref{absolute-programs}) |
+| `-c cpu` | The processor: `6801` or `6803` (the default), or `6301` or `6303` for the HD6301 (see Section \ref{hd6301}) |
 | `-l [listfile]` | Write a listing to *listfile*, or to standard output |
 | `-m [listfile]` | List macro expansions in full (see Section \ref{listings-and-symbol-files}) |
 | `-s symfile` | Write a symbol table file |
@@ -321,7 +322,7 @@ are errors.
 | Direct | `ldaa $80` | Address in `$00`–`$FF`, one byte |
 | Extended | `ldaa $1234` | Any 16-bit address |
 | Indexed | `ldaa 5,x` | Unsigned 8-bit offset (0–255) from X; `,x` means `0,x` |
-| Relative | `bne loop` | Branches; target within -128 to +127 bytes |
+| Relative | `bne loop` | Branches; target within -128 to +127 bytes (or any distance with `lbne`, see [Long branches](#long-branches)) |
 
 The assembler chooses between direct and extended addressing on its
 own. It uses direct addressing when the address is in `$00`–`$FF`, even
@@ -371,6 +372,149 @@ names:
 | `LSL`, `LSLA`, `LSLB`, `LSLD` | `ASL`, `ASLA`, `ASLB`, `ASLD` |
 | `BHS` | `BCC` |
 | `BLO` | `BCS` |
+
+## Long branches {#long-branches}
+
+A branch reaches only -128 to +127 bytes from the next instruction;
+further than that, `as01` reports `address out of bounds`. The long
+branches, named as on the 6809, go any distance: `as01` assembles each
+one as the short branch when that reaches, and otherwise as a jump.
+
+| Long branch | Near (2 bytes) | Far |
+|:------------|:---------------|:----|
+| `LBRA` | `BRA` | `JMP` extended (3 bytes) |
+| `LBSR` | `BSR` | `JSR` extended (3 bytes) |
+| `LBcc` | `Bcc` | the opposite branch over a `JMP`: `B`*!cc* `*+5`, `JMP` (5 bytes) |
+
+`LBcc` is any of `LBHI`, `LBLS`, `LBCC` (or `LBHS`), `LBCS` (or `LBLO`),
+`LBNE`, `LBEQ`, `LBVC`, `LBVS`, `LBPL`, `LBMI`, `LBGE`, `LBLT`, `LBGT`
+and `LBLE`; `LBNE` far, for example, is `BEQ *+5` and `JMP`. There is
+no `LBRN`: a branch that is never taken has nothing to reach, so use
+`BRN`.
+
+The short form is used when the target is defined in the module, in
+the same location counter as the branch (or both are absolute, in a
+`-b` program), and within -128 to +127 bytes of the next instruction.
+An imported target, one in another location counter, or an absolute
+address in a relocatable module, takes the long form, and the linker
+fills in the `JMP` or `JSR` address. The listing shows the bytes
+written:
+
+```
+; jumps.s - long branches, each as short as the distance allows
+        IMPORT  putc
+        ENTRY   start
+start   ldaa    #'A'
+loop    lbsr    putc            ; imported: JSR
+        inca
+        cmpa    #'Z'
+        lbls    loop            ; near: BLS
+        lbne    done            ; far: BEQ over a JMP
+        lbra    start           ; near: BRA
+table   RMB     200
+done    rts
+```
+
+```
+$ as01 -l jumps.lst -o jumps.o jumps.s
+$ cat jumps.lst
+00001                   ; jumps.s - long branches, each as short as the distance allows
+00002                           IMPORT  putc
+00003                           ENTRY   start
+00004 0000   86     41  start   ldaa    #'A'
+00005 0002   BD   0000> loop    lbsr    putc            ; imported: JSR
+00006 0005   4C                 inca
+00007 0006   81     5A          cmpa    #'Z'
+00008 0008   23     F8          lbls    loop            ; near: BLS
+00009 000A 27037E 00D9>         lbne    done            ; far: BEQ over a JMP
+00010 000F   20     EF          lbra    start           ; near: BRA
+00011 0011        00C8  table   RMB     200
+00012 00D9   39         done    rts
+...
+```
+
+Forward branches start short, and a branch is made long when the
+previous pass's addresses put its target out of reach; it then stays
+long in the later passes. Making one branch long moves the code after
+it, which can put another branch out of reach, so the assembler goes on
+making passes until no label moves. A long branch is never made short
+again, so the passes come to an end, though a branch can be left long
+where, in the end, the short one would have reached. So is one whose
+target is still undefined after the second pass: an `EQU` of a symbol
+defined by another `EQU` later in the source (an `EQU` of a later label
+is found in time). The `short branch would do` warning is only for
+`JMP` and `JSR` written as such.
+
+## The HD6301 {#hd6301}
+
+The Hitachi HD6301 (and the HD6303, which is the same processor without
+the internal ROM) runs every MC6801 instruction, and has six more:
+
+| Instruction | Opcodes | What it does |
+|:------------|:--------|:-------------|
+| `XGDX` | `$18` | exchange D and X |
+| `SLP` | `$1A` | sleep until an interrupt |
+| `AIM #mask,addr` | `$71 $61` | AND the mask into a byte of memory |
+| `OIM #mask,addr` | `$72 $62` | OR the mask into a byte of memory |
+| `EIM #mask,addr` | `$75 $65` | exclusive-OR the mask into a byte of memory |
+| `TIM #mask,addr` | `$7B $6B` | test the bits of a byte that the mask selects |
+
+`as01` accepts them only when it assembles for the HD6301: with
+`-c 6301` (or `-c 6303`), or a `CPU 6301` directive at the top of the
+source, before the first instruction. Otherwise each is an error,
+`not an MC6801 instruction (use -c 6301)`. A `CPU` directive after an
+instruction, or one that disagrees with `-c` or another `CPU`, is an
+error too: a module is for one processor.
+
+`AIM`, `OIM`, `EIM` and `TIM` are three bytes long: the opcode, the
+mask, and a direct address or an indexed offset (0–255), as Hitachi
+writes them:
+
+```
+; bits.s - set, clear and test bits with the HD6301's instructions
+        CPU     6301
+PORT1   equ     $02
+        DPAGE   5
+        LOC     5
+flags   RMB     1               ; page-zero variables
+        LOC     0
+        ENTRY   start
+start   oim     #$80,PORT1      ; set bit 7 of port 1
+        aim     #$FE,flags      ; clear bit 0
+        tim     #$01,4,x        ; test bit 0 of the byte at 4,X
+        bne     start
+        xgdx                    ; exchange D and X
+        rts
+```
+
+```
+$ as01 -l bits.lst -o bits.o bits.s
+...
+00009 0000   7280   02  start   oim     #$80,PORT1      ; set bit 7 of port 1
+00010 0003   71FE   00>         aim     #$FE,flags      ; clear bit 0
+00011 0006   6B01   04          tim     #$01,4,x        ; test bit 0 of the byte at 4,X
+00012 0009   26     F5          bne     start
+00013 000B   18                 xgdx                    ; exchange D and X
+00014 000C   39                 rts
+```
+
+The mask must be an absolute value that fits in a byte. There is no
+extended form, so the address must be in page zero: an absolute
+address in `$00`–`$FF` (such as `PORT1`), a variable in a `DPAGE`
+counter (such as `flags`, see [Page-zero
+variables](#page-zero-variables)), or an imported symbol, which the
+linker checks. A relocatable address in another counter is an error,
+`page-zero address required`, unless `<` forces direct addressing (then
+the linker checks it, as for other instructions).
+
+The object file records the processor it was assembled for, in its
+header's revision byte: 0 for the MC6801, as in every object file from
+earlier versions, and 2 for the HD6301. `ld01` marks an executable for
+the HD6301 if any module it links is for the HD6301 (an MC6801 module
+runs on the HD6301 too, so a program can mix them), and `objdump01`
+shows the processor and disassembles the HD6301's instructions only in
+HD6301 modules and executables. The MC6801's instructions assemble to
+the same bytes for both processors.
 
 ## Directives
 
@@ -484,6 +628,7 @@ argument is empty.
 
 | Directive | Meaning |
 |:----------|:--------|
+| `CPU` *cpu* | The processor, as `-c` gives it (Section \ref{hd6301}); before the first instruction |
 | `INCLUDE`/`GET` *file* | Assemble the contents of *file* at this point |
 | `END` | End of the source; anything after it is ignored |
 | `FAIL` | Report an error (useful in conditionals) |
@@ -554,13 +699,17 @@ common messages:
 | `undefined label` | A symbol is used but never defined or imported |
 | `redefined label` | The same label is defined twice |
 | `illegal address mode` | The instruction has no such addressing mode, such as `staa #1` or `clr <$80` |
-| `address out of bounds` | Branch target too far away, indexed offset outside 0–255, or a `<` address that doesn't fit in a byte |
+| `address out of bounds` | Branch target too far away (see [Long branches](#long-branches)), indexed offset outside 0–255, or a `<` address that doesn't fit in a byte |
 | `data out of bounds` | Value too large for a byte |
 | `junk after operands` | Extra text after the operands; comments must start with `;` |
 | `register used as identifier` | `A`, `B`, `D` or `X` used as a label |
 | `absolute expression required` | A relocatable value where a constant is needed |
 | `no imports with binary file output` | `IMPORT` used together with `-b` |
 | `ORG or BLOCK in relocatable module (needs -b)` | `ORG` or `BLOCK` without `-b`; use a linker script to place code |
+| `not an MC6801 instruction (use -c 6301)` | An HD6301 instruction, assembling for the MC6801 (Section \ref{hd6301}) |
+| `page-zero address required` | An `AIM`, `OIM`, `EIM` or `TIM` address that is relocatable and not in a `DPAGE` counter |
+| `CPU after the first instruction` | A `CPU` directive that isn't at the top of the source |
+| `a different processor is already chosen` | A `CPU` directive that disagrees with `-c` or another `CPU` |
 | `short branch would do` | (warning) a `JSR`/`JMP` target is close enough for a `BSR`/`BRA` |
 
 # Modules and Linking
@@ -991,6 +1140,11 @@ Here `DW clrscn` means that the two bytes after the `jsr` opcode
 location counters 0 and 1 count as text, counter 4 (`.BSS`) as bss,
 and the others as data, as they are linked by `ld01`.
 
+The `CPU` line gives the processor: for an object module, the one it
+was assembled for (`CPU     m6801`, or `CPU     hd6301` for one
+assembled with `-c 6301`), and for an executable, `CPU  hd6301` if
+`ld01` linked an HD6301 module into it (Section \ref{hd6301}).
+
 ## Disassembly
 
 `objdump01 -d` also disassembles the code. In an object file, each
@@ -1041,6 +1195,23 @@ $ objdump01 -d main.aout
 A direct address that the linker fills in is shown with `<`, such as
 `ldaa <count` for a page-zero variable, and an extended address in page
 zero with `>`, as you would write them for `as01`.
+
+The HD6301's own instructions are decoded only in an HD6301 module or
+executable; elsewhere their opcodes are shown as `fcb`, as they aren't
+MC6801 instructions:
+
+```
+$ objdump01 -d bits.o
+...
+DISASSEMBLY
+SEG 0
+0000  72 80 02  start    oim    #$80,$02
+0003  71 fe 00           aim    #$fe,flags
+0006  6b 01 04           tim    #$01,$04,x
+0009  26 f5              bne    start
+000b  18                 xgdx
+000c  39                 rts
+```
 
 # Converting Executables {#converting-executables}
 
@@ -1697,14 +1868,17 @@ longer rounded up).
 
 The table lists the opcode (in hexadecimal) for each instruction in
 each addressing mode. It was produced by assembling every instruction
-with `as01`.
+with `as01` (the HD6301's own, marked *(HD6301)*, with `-c 6301`).
 
 INH = inherent, IMM = immediate, DIR = direct, IDX = indexed,
-EXT = extended, REL = relative.
+EXT = extended, REL = relative. The long branches (`LBRA`, `LBSR`,
+`LBcc`; Section \ref{long-branches}) aren't in the table: each is
+assembled as these instructions.
 
 Instruction lengths: inherent 1 byte; direct, indexed and relative
 2 bytes; extended 3 bytes; immediate 2 bytes, or 3 for `ADDD`, `CPX`,
-`CMPX`, `LDD`, `LDS`, `LDX` and `SUBD`.
+`CMPX`, `LDD`, `LDS`, `LDX` and `SUBD`; `AIM`, `OIM`, `EIM` and `TIM`
+3 bytes (the mask, then the direct address or indexed offset).
 
 \small
 

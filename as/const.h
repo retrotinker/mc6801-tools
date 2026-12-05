@@ -15,6 +15,12 @@
 
 
 
+/* processors (-c, CPU), as written in the object module header's
+   revision byte; 1 is reserved for the MC6800 */
+
+#define CPU_6801	0	/* MC6801/MC6803: the default */
+#define CPU_6301	2	/* HD6301/HD6303: AIM, OIM, EIM, TIM, XGDX, SLP */
+
 /* booleans */
 
 #define FALSE		0

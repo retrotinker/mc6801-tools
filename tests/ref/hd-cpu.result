@@ -1,0 +1,4 @@
+hd-only.out: CPU  hd6301 BIG_ENDIAN
+hd-mixed.out: CPU  hd6301 BIG_ENDIAN
+hd-m6801.out: CPU  m6801 BIG_ENDIAN
+hd-unused.out: CPU  hd6301 BIG_ENDIAN

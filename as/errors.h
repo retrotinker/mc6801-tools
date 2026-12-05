@@ -33,6 +33,7 @@ EXTERN char VARLAB[];           /* "variable used as label" */
 EXTERN char ABOUNDS[];          /* "address out of bounds" */
 EXTERN char DBOUNDS[];          /* "data out of bounds" */
 EXTERN char ILLMOD[];           /* "illegal address mode" */
+EXTERN char PAGE0REQ[];         /* "page-zero address required" */
 EXTERN char ILLREG[];           /* "illegal register" */
 
 /* Control structure errors. */
@@ -101,6 +102,11 @@ EXTERN char JUNK_AFTER_OPERANDS[]; /* "junk after operands" */
 EXTERN char ALREADY[];          /* "already defined" */
 EXTERN char UNSTABLE_LABEL[];   /* "label moved in last pass add -O?" */
 
+/* Processor errors. */
+EXTERN char CPUCLASH[];         /* "not an MC6801 instruction (use -c 6301)" */
+EXTERN char CPUDIFF[];          /* "a different processor is already chosen" */
+EXTERN char CPULATE[];          /* "CPU after the first instruction" */
+EXTERN char CPUUNK[];           /* "unknown processor" */
+
 /* Warnings. */
-EXTERN char CPUCLASH[];         /* "instruction illegal for current cpu" */
 EXTERN char SHORTB[];           /* "short branch would do" */

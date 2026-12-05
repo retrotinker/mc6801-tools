@@ -1,5 +1,6 @@
 /*
  * sim6801 - an MC6801 instruction set simulator for the regression tests
+ * (and, with -c 6301, an HD6301 one)
  *
  * Loads a program (Motorola S-records, Intel hex, or a raw binary at
  * -a), runs it
@@ -10,10 +11,13 @@
  *
  * Memory is a flat 64 KB of RAM, initially zero.  The MC6801's internal
  * registers ($00-$1F) are ordinary memory, and there are no interrupts
- * apart from SWI.
+ * apart from SWI.  The HD6301's own instructions (XGDX, SLP, AIM, OIM,
+ * EIM, TIM) are illegal opcodes unless -c 6301 selects that processor.
  *
  * usage: sim6801 [options] file
  *   -a addr       load a raw binary file at addr (default: S-records)
+ *   -c cpu        the processor: 6801 or 6803 (the default), or 6301 or
+ *                 6303 (the HD6301)
  *   -e addr       start at addr (default: the S9 record's address, the
  *                 Intel hex start address, or the reset vector at $FFFE)
  *   -s addr       initial stack pointer (default $00FF)
@@ -33,7 +37,7 @@
  *
  * Numbers are C-style: 0x1234, 4660 or 011064.  Execution stops normally
  * (exit status 0) at a -x or -r address, at a branch or jump to itself
- * (the usual "halt" loop), at WAI, or after -n instructions; an illegal
+ * (the usual "halt" loop), at WAI or SLP, or after -n instructions; an illegal
  * opcode or a runaway program is an error (exit status 1).
  */
 
@@ -58,6 +62,7 @@
 static unsigned char mem[0x10000];
 static int loaded[0x10000];		/* for -L: which bytes were loaded */
 static unsigned a, b, x, sp, pc, cc;
+static int hd6301;			/* -c 6301: the HD6301's instructions */
 
 static const char *progname = "sim6801";
 
@@ -296,7 +301,8 @@ static int branch_taken(unsigned op)
 
 /* running */
 
-enum stop { RUNNING, AT_ADDRESS, SELF_LOOP, WAITING, COUNT, ILLEGAL };
+enum stop { RUNNING, AT_ADDRESS, SELF_LOOP, WAITING, COUNT, ILLEGAL,
+	SLEEPING };
 
 static unsigned stops[MAXADDRS], nstops;
 static unsigned outputs[MAXADDRS], noutputs;
@@ -320,7 +326,8 @@ static void putout(unsigned ch)
 /* execute one instruction */
 static enum stop step(void)
 {
-	unsigned start = pc, op, lo, ea = 0, m = 0;
+	unsigned start = pc, op, lo, ea = 0, m = 0, mask = 0;
+	const struct m6801_op *o;
 	enum m6801_mode mode;
 
 	if (listed(stops, nstops, pc))
@@ -332,11 +339,12 @@ static enum stop step(void)
 	}
 
 	op = mem[pc];
-	mode = m6801_ops[op].mode;
+	o = m6801_op(op, hd6301);
+	mode = o->mode;
 	if (trace)
 		fprintf(stderr, "%04X  %02X %-5s A=%02X B=%02X X=%04X "
 			"SP=%04X CC=%02X\n", pc, op,
-			mode == M_ILL ? "???" : m6801_ops[op].name, a, b, x, sp, cc);
+			mode == M_ILL ? "???" : o->name, a, b, x, sp, cc);
 	if (mode == M_ILL)
 		return ILLEGAL;
 	pc = (pc + 1) & 0xFFFF;
@@ -365,6 +373,16 @@ static enum stop step(void)
 	case M_REL:
 		ea = (pc + 1 + (signed char)mem[pc]) & 0xFFFF;
 		pc = (pc + 1) & 0xFFFF;
+		break;
+	case M_BITDIR:		/* the mask, then the address */
+		mask = mem[pc];
+		ea = mem[(pc + 1) & 0xFFFF];
+		pc = (pc + 2) & 0xFFFF;
+		break;
+	case M_BITIDX:		/* the mask, then the offset */
+		mask = mem[pc];
+		ea = (x + mem[(pc + 1) & 0xFFFF]) & 0xFFFF;
+		pc = (pc + 2) & 0xFFFF;
 		break;
 	default:
 		break;
@@ -433,6 +451,14 @@ static enum stop step(void)
 		case 0x17:	/* TBA */
 			a = logic8(b);
 			break;
+		case 0x18:	/* XGDX (HD6301): no flags */
+			d = (a << 8) | b;
+			a = x >> 8;
+			b = x & 0xFF;
+			x = d;
+			break;
+		case 0x1A:	/* SLP (HD6301): sleep until an interrupt */
+			return SLEEPING;
 		case 0x19:	/* DAA */
 			{
 				unsigned msn = a & 0xF0, lsn = a & 0x0F;
@@ -530,6 +556,22 @@ static enum stop step(void)
 		a = rmw(lo, a);
 	} else if (op < 0x60) {
 		b = rmw(lo, b);
+	} else if (mode == M_BITDIR || mode == M_BITIDX) {
+		/* HD6301: N and Z from the result, V cleared, C kept */
+		switch (lo) {
+		case 0x1:	/* AIM */
+			mem[ea] = logic8(mask & mem[ea]);
+			break;
+		case 0x2:	/* OIM */
+			mem[ea] = logic8(mask | mem[ea]);
+			break;
+		case 0x5:	/* EIM */
+			mem[ea] = logic8(mask ^ mem[ea]);
+			break;
+		case 0xB:	/* TIM */
+			logic8(mask & mem[ea]);
+			break;
+		}
 	} else if (op < 0x80) {
 		if (lo == 0xE) {	/* JMP */
 			if (ea == start) {
@@ -762,13 +804,13 @@ static void list(void)
 	unsigned addr = 0;
 
 	while (addr <= 0xFFFF) {
-		struct m6801_op *o;
+		const struct m6801_op *o;
 
 		if (!loaded[addr]) {
 			addr++;
 			continue;
 		}
-		o = &m6801_ops[mem[addr]];
+		o = m6801_op(mem[addr], hd6301);
 		printf("%04X  %02X  %s\n", addr, mem[addr],
 		       o->mode == M_ILL ? "???" : o->name);
 		addr += o->mode == M_ILL ? 1 : m6801_oplength(o->mode);
@@ -790,10 +832,10 @@ static unsigned number(const char *s, unsigned max)
 static void usage(void)
 {
 	fprintf(stderr,
-		"usage: %s [-a addr] [-e addr] [-s addr] [-r addr] [-x addr]"
-		" [-p addr]\n"
-		"       [-w addr=word] [-n count] [-d from-to] [-t] [-L]"
-		" file\n", progname);
+		"usage: %s [-a addr] [-c cpu] [-e addr] [-s addr] [-r addr]"
+		" [-x addr]\n"
+		"       [-p addr] [-w addr=word] [-n count] [-d from-to] [-t]"
+		" [-L] file\n", progname);
 	exit(1);
 }
 
@@ -801,7 +843,7 @@ int main(int argc, char **argv)
 {
 	static const char *reasons[] = {
 		"", "stopped", "branch to itself", "WAI",
-		"instruction count reached", "illegal opcode",
+		"instruction count reached", "illegal opcode", "SLP",
 	};
 	unsigned dumps[MAXADDRS][2], ndumps = 0;
 	unsigned long count = 0, limit = RUNAWAY;
@@ -837,6 +879,16 @@ int main(int argc, char **argv)
 		case 'a':
 			loadaddr = number(arg, 0xFFFF);
 			raw = 1;
+			break;
+		case 'c':
+			if (strcmp(arg, "6301") == 0
+			    || strcmp(arg, "6303") == 0)
+				hd6301 = 1;
+			else if (strcmp(arg, "6801") == 0
+				 || strcmp(arg, "6803") == 0)
+				hd6301 = 0;
+			else
+				fatal("unknown processor", arg);
 			break;
 		case 'e':
 			start = number(arg, 0xFFFF);

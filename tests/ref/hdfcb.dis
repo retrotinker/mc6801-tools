@@ -1,0 +1,8 @@
+DISASSEMBLY
+SEG 0
+0000  18        start    fcb    $18
+0001  1a                 fcb    $1a
+0002  71                 fcb    $71
+0003  fe 20 61           ldx    $2061
+0006  fe 04 39           ldx    $0439
+

@@ -1,0 +1,10 @@
+00001                   ; cpudiff.s - a CPU directive that disagrees with an earlier one
+00002                   	CPU	6301
+00003                   	CPU	6801
+*****                                   ^a different processor is already chosen
+00004 0000   18         	xgdx
+
+Symbols:
+
+00001 errors
+00000 warnings
