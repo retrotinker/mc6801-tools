@@ -1,0 +1,92 @@
+DISASSEMBLY
+SEG 0
+0000            b128     rmb    126
+007e  20 80              bra    b128
+0080            b129     rmb    127
+00ff  7e 00 00           jmp    b129
+0102  27 7f              beq    f127
+0104                     rmb    127
+0183  27 03     f127     beq    $0188
+0185  7e 00 00           jmp    f128
+0188                     rmb    128
+0208  8d fe     f128     bsr    *
+020a  22 1e              bhi    near
+020c  23 1c              bls    near
+020e  24 1a              bcc    near
+0210  24 18              bcc    near
+0212  25 16              bcs    near
+0214  25 14              bcs    near
+0216  26 12              bne    near
+0218  27 10              beq    near
+021a  28 0e              bvc    near
+021c  29 0c              bvs    near
+021e  2a 0a              bpl    near
+0220  2b 08              bmi    near
+0222  2c 06              bge    near
+0224  2d 04              blt    near
+0226  2e 02              bgt    near
+0228  2f 00              ble    near
+022a  23 03     near     bls    $022f
+022c  7e 00 00           jmp    far
+022f  22 03              bhi    $0234
+0231  7e 00 00           jmp    far
+0234  25 03              bcs    $0239
+0236  7e 00 00           jmp    far
+0239  25 03              bcs    $023e
+023b  7e 00 00           jmp    far
+023e  24 03              bcc    $0243
+0240  7e 00 00           jmp    far
+0243  24 03              bcc    $0248
+0245  7e 00 00           jmp    far
+0248  27 03              beq    $024d
+024a  7e 00 00           jmp    far
+024d  26 03              bne    $0252
+024f  7e 00 00           jmp    far
+0252  29 03              bvs    $0257
+0254  7e 00 00           jmp    far
+0257  28 03              bvc    $025c
+0259  7e 00 00           jmp    far
+025c  2b 03              bmi    $0261
+025e  7e 00 00           jmp    far
+0261  2a 03              bpl    $0266
+0263  7e 00 00           jmp    far
+0266  2d 03              blt    $026b
+0268  7e 00 00           jmp    far
+026b  2c 03              bge    $0270
+026d  7e 00 00           jmp    far
+0270  2f 03              ble    $0275
+0272  7e 00 00           jmp    far
+0275  2e 03              bgt    back
+0277  7e 00 00           jmp    far
+027a  20 fe     back     bra    *
+027c  8d fc              bsr    back
+027e  20 02              bra    nearf
+0280  8d 00              bsr    nearf
+0282  7e 00 00  nearf    jmp    far
+0285  bd 00 00           jsr    far
+0288                     rmb    200
+0350  7e 00 00  far      jmp    near
+0353  bd 00 00           jsr    near
+0356  24 03              bcc    $035b
+0358  7e 00 00           jmp    back
+035b  7e 00 00           jmp    ext
+035e  bd 00 00           jsr    ext
+0361  27 03              beq    $0366
+0363  7e 00 00           jmp    ext
+0366  26 03              bne    $036b
+0368  7e 00 00           jmp    later
+036b  7e 00 00           jmp    data
+036e  bd 12 34           jsr    $1234
+0371  27 03              beq    $0376
+0373  7e 00 00           jmp    cendc
+0376  7e 00 00           jmp    cendb
+0379                     rmb    125
+03f6  26 03     cendc    bne    cendb
+03f8  7e 00 00           jmp    cfar
+03fb            cendb    rmb    128
+047b  39        cfar     rts
+047c  20 01              bra    alias
+047e  01                 nop
+047f  7e 00 00  alias    jmp    last
+0482  39        alias2   rts
+

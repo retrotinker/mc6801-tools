@@ -136,6 +136,7 @@ PUBLIC void initp1p2(void)
 	register struct lc_s *lcp;
 
 	dirty_pass = 0;
+	lbranches = 0;		/* counted again from the start */
 	dpagemask = 0;		/* DPAGE applies from where it appears */
 	cpu = cpu_option;	/* a CPU directive applies from where it is */
 	cpu_chosen = cpu_given;

@@ -1,0 +1,20 @@
+00001                   ; jumps.s - long branches, each as short as the distance allows
+00002                           IMPORT  putc
+00003                           ENTRY   start
+00004 0000   86     41  start   ldaa    #'A'
+00005 0002   BD   0000> loop    lbsr    putc            ; imported: JSR
+00006 0005   4C                 inca
+00007 0006   81     5A          cmpa    #'Z'
+00008 0008   23     F8          lbls    loop            ; near: BLS
+00009 000A 27037E 00D9>         lbne    done            ; far: BEQ over a JMP
+00010 000F   20     EF          lbra    start           ; near: BRA
+00011 0011        00C8  table   RMB     200
+00012 00D9   39         done    rts
+
+Symbols:
+done                        0 00D9 R   loop                        0 0002 R   
+putc                        0 0000 R I start                       0 0000 R N 
+table                       0 0011 R   
+
+00000 errors
+00000 warnings

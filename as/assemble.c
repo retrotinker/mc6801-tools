@@ -69,6 +69,7 @@ PRIVATE pfv rout_table[] = {
 	mimmed,			/* immediate only (ANDCC, ORCC) */
 	minher,			/* inherent, like CLC or CLRA */
 	mshort,			/* short branches */
+	mlong,			/* long branches: LBRA, LBSR, LBcc */
 };
 
 FORWARD void asline P((void));
@@ -120,7 +121,7 @@ PRIVATE void asline(void)
 	register struct sym_s *symptr;
 	bool_t indented;	/* set if line starts with blank or tab */
 
-	postb = popflags = pcrflag = immcount = lastexp.data = lcjump = 0;
+	page = postb = popflags = pcrflag = immcount = lastexp.data = lcjump = 0;
 	haspostb = FALSE;
 #if SIZEOF_OFFSET_T > 2
 	fqflag =

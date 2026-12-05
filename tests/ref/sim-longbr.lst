@@ -1,0 +1,678 @@
+00001                   ; longbr.s - the long branches (LBRA, LBSR, LBcc), run in both forms
+00002                   ;
+00003                   ; Each LBcc is tried four times, with the condition codes set by TAP:
+00004                   ; with a near target (assembled as Bcc) taken and not taken, then with
+00005                   ; a far one (assembled as the opposite branch over a JMP) taken and not
+00006                   ; taken. The far targets are past a 256-byte gap and come back with
+00007                   ; LBRA, which is a JMP there. $01 (taken) or $00 (not taken) is stored
+00008                   ; from $80 on, one byte per try; then LBRA and LBSR, near and far, each
+00009                   ; store $01 if they got there. The listing (as01 -l) shows which form
+00010                   ; each instruction took.
+00011                   
+00012 1000                      ORG     $1000
+00013 1000   8E   00FF  start   lds     #$00FF
+00014 1003   CE   0080          ldx     #$80
+00015                   ;
+00016                   ; LBHI: CC=$00 takes it, CC=$01 doesn't
+00017                   ;   expect 0080: 01 00 01 00
+00018 1006   5F                 clrb
+00019 1007   86     00          ldaa    #$00
+00020 1009   06                 tap
+00021 100A   22     02          lbhi    t1
+00022 100C   20     01          bra     s1
+00023 100E   5C         t1      incb
+00024 100F   E7     00  s1      stab    0,x
+00025 1011   08                 inx
+00026 1012   5F                 clrb
+00027 1013   86     01          ldaa    #$01
+00028 1015   06                 tap
+00029 1016   22     02          lbhi    t2
+00030 1018   20     01          bra     s2
+00031 101A   5C         t2      incb
+00032 101B   E7     00  s2      stab    0,x
+00033 101D   08                 inx
+00034 101E   5F                 clrb
+00035 101F   86     00          ldaa    #$00
+00036 1021   06                 tap
+00037 1022 23037E 1427          lbhi    f3
+00038 1027   E7     00  s3      stab    0,x
+00039 1029   08                 inx
+00040 102A   5F                 clrb
+00041 102B   86     01          ldaa    #$01
+00042 102D   06                 tap
+00043 102E 23037E 142B          lbhi    f4
+00044 1033   E7     00  s4      stab    0,x
+00045 1035   08                 inx
+00046                   ;
+00047                   ; LBLS: CC=$04 takes it, CC=$00 doesn't
+00048                   ;   expect 0084: 01 00 01 00
+00049 1036   5F                 clrb
+00050 1037   86     04          ldaa    #$04
+00051 1039   06                 tap
+00052 103A   23     02          lbls    t5
+00053 103C   20     01          bra     s5
+00054 103E   5C         t5      incb
+00055 103F   E7     00  s5      stab    0,x
+00056 1041   08                 inx
+00057 1042   5F                 clrb
+00058 1043   86     00          ldaa    #$00
+00059 1045   06                 tap
+00060 1046   23     02          lbls    t6
+00061 1048   20     01          bra     s6
+00062 104A   5C         t6      incb
+00063 104B   E7     00  s6      stab    0,x
+00064 104D   08                 inx
+00065 104E   5F                 clrb
+00066 104F   86     04          ldaa    #$04
+00067 1051   06                 tap
+00068 1052 22037E 142F          lbls    f7
+00069 1057   E7     00  s7      stab    0,x
+00070 1059   08                 inx
+00071 105A   5F                 clrb
+00072 105B   86     00          ldaa    #$00
+00073 105D   06                 tap
+00074 105E 22037E 1433          lbls    f8
+00075 1063   E7     00  s8      stab    0,x
+00076 1065   08                 inx
+00077                   ;
+00078                   ; LBCC: CC=$00 takes it, CC=$01 doesn't
+00079                   ;   expect 0088: 01 00 01 00
+00080 1066   5F                 clrb
+00081 1067   86     00          ldaa    #$00
+00082 1069   06                 tap
+00083 106A   24     02          lbcc    t9
+00084 106C   20     01          bra     s9
+00085 106E   5C         t9      incb
+00086 106F   E7     00  s9      stab    0,x
+00087 1071   08                 inx
+00088 1072   5F                 clrb
+00089 1073   86     01          ldaa    #$01
+00090 1075   06                 tap
+00091 1076   24     02          lbcc    t10
+00092 1078   20     01          bra     s10
+00093 107A   5C         t10     incb
+00094 107B   E7     00  s10     stab    0,x
+00095 107D   08                 inx
+00096 107E   5F                 clrb
+00097 107F   86     00          ldaa    #$00
+00098 1081   06                 tap
+00099 1082 25037E 1437          lbcc    f11
+00100 1087   E7     00  s11     stab    0,x
+00101 1089   08                 inx
+00102 108A   5F                 clrb
+00103 108B   86     01          ldaa    #$01
+00104 108D   06                 tap
+00105 108E 25037E 143B          lbcc    f12
+00106 1093   E7     00  s12     stab    0,x
+00107 1095   08                 inx
+00108                   ;
+00109                   ; LBHS: CC=$00 takes it, CC=$01 doesn't
+00110                   ;   expect 008C: 01 00 01 00
+00111 1096   5F                 clrb
+00112 1097   86     00          ldaa    #$00
+00113 1099   06                 tap
+00114 109A   24     02          lbhs    t13
+00115 109C   20     01          bra     s13
+00116 109E   5C         t13     incb
+00117 109F   E7     00  s13     stab    0,x
+00118 10A1   08                 inx
+00119 10A2   5F                 clrb
+00120 10A3   86     01          ldaa    #$01
+00121 10A5   06                 tap
+00122 10A6   24     02          lbhs    t14
+00123 10A8   20     01          bra     s14
+00124 10AA   5C         t14     incb
+00125 10AB   E7     00  s14     stab    0,x
+00126 10AD   08                 inx
+00127 10AE   5F                 clrb
+00128 10AF   86     00          ldaa    #$00
+00129 10B1   06                 tap
+00130 10B2 25037E 143F          lbhs    f15
+00131 10B7   E7     00  s15     stab    0,x
+00132 10B9   08                 inx
+00133 10BA   5F                 clrb
+00134 10BB   86     01          ldaa    #$01
+00135 10BD   06                 tap
+00136 10BE 25037E 1443          lbhs    f16
+00137 10C3   E7     00  s16     stab    0,x
+00138 10C5   08                 inx
+00139                   ;
+00140                   ; LBCS: CC=$01 takes it, CC=$00 doesn't
+00141                   ;   expect 0090: 01 00 01 00
+00142 10C6   5F                 clrb
+00143 10C7   86     01          ldaa    #$01
+00144 10C9   06                 tap
+00145 10CA   25     02          lbcs    t17
+00146 10CC   20     01          bra     s17
+00147 10CE   5C         t17     incb
+00148 10CF   E7     00  s17     stab    0,x
+00149 10D1   08                 inx
+00150 10D2   5F                 clrb
+00151 10D3   86     00          ldaa    #$00
+00152 10D5   06                 tap
+00153 10D6   25     02          lbcs    t18
+00154 10D8   20     01          bra     s18
+00155 10DA   5C         t18     incb
+00156 10DB   E7     00  s18     stab    0,x
+00157 10DD   08                 inx
+00158 10DE   5F                 clrb
+00159 10DF   86     01          ldaa    #$01
+00160 10E1   06                 tap
+00161 10E2 24037E 1447          lbcs    f19
+00162 10E7   E7     00  s19     stab    0,x
+00163 10E9   08                 inx
+00164 10EA   5F                 clrb
+00165 10EB   86     00          ldaa    #$00
+00166 10ED   06                 tap
+00167 10EE 24037E 144B          lbcs    f20
+00168 10F3   E7     00  s20     stab    0,x
+00169 10F5   08                 inx
+00170                   ;
+00171                   ; LBLO: CC=$01 takes it, CC=$00 doesn't
+00172                   ;   expect 0094: 01 00 01 00
+00173 10F6   5F                 clrb
+00174 10F7   86     01          ldaa    #$01
+00175 10F9   06                 tap
+00176 10FA   25     02          lblo    t21
+00177 10FC   20     01          bra     s21
+00178 10FE   5C         t21     incb
+00179 10FF   E7     00  s21     stab    0,x
+00180 1101   08                 inx
+00181 1102   5F                 clrb
+00182 1103   86     00          ldaa    #$00
+00183 1105   06                 tap
+00184 1106   25     02          lblo    t22
+00185 1108   20     01          bra     s22
+00186 110A   5C         t22     incb
+00187 110B   E7     00  s22     stab    0,x
+00188 110D   08                 inx
+00189 110E   5F                 clrb
+00190 110F   86     01          ldaa    #$01
+00191 1111   06                 tap
+00192 1112 24037E 144F          lblo    f23
+00193 1117   E7     00  s23     stab    0,x
+00194 1119   08                 inx
+00195 111A   5F                 clrb
+00196 111B   86     00          ldaa    #$00
+00197 111D   06                 tap
+00198 111E 24037E 1453          lblo    f24
+00199 1123   E7     00  s24     stab    0,x
+00200 1125   08                 inx
+00201                   ;
+00202                   ; LBNE: CC=$00 takes it, CC=$04 doesn't
+00203                   ;   expect 0098: 01 00 01 00
+00204 1126   5F                 clrb
+00205 1127   86     00          ldaa    #$00
+00206 1129   06                 tap
+00207 112A   26     02          lbne    t25
+00208 112C   20     01          bra     s25
+00209 112E   5C         t25     incb
+00210 112F   E7     00  s25     stab    0,x
+00211 1131   08                 inx
+00212 1132   5F                 clrb
+00213 1133   86     04          ldaa    #$04
+00214 1135   06                 tap
+00215 1136   26     02          lbne    t26
+00216 1138   20     01          bra     s26
+00217 113A   5C         t26     incb
+00218 113B   E7     00  s26     stab    0,x
+00219 113D   08                 inx
+00220 113E   5F                 clrb
+00221 113F   86     00          ldaa    #$00
+00222 1141   06                 tap
+00223 1142 27037E 1457          lbne    f27
+00224 1147   E7     00  s27     stab    0,x
+00225 1149   08                 inx
+00226 114A   5F                 clrb
+00227 114B   86     04          ldaa    #$04
+00228 114D   06                 tap
+00229 114E 27037E 145B          lbne    f28
+00230 1153   E7     00  s28     stab    0,x
+00231 1155   08                 inx
+00232                   ;
+00233                   ; LBEQ: CC=$04 takes it, CC=$00 doesn't
+00234                   ;   expect 009C: 01 00 01 00
+00235 1156   5F                 clrb
+00236 1157   86     04          ldaa    #$04
+00237 1159   06                 tap
+00238 115A   27     02          lbeq    t29
+00239 115C   20     01          bra     s29
+00240 115E   5C         t29     incb
+00241 115F   E7     00  s29     stab    0,x
+00242 1161   08                 inx
+00243 1162   5F                 clrb
+00244 1163   86     00          ldaa    #$00
+00245 1165   06                 tap
+00246 1166   27     02          lbeq    t30
+00247 1168   20     01          bra     s30
+00248 116A   5C         t30     incb
+00249 116B   E7     00  s30     stab    0,x
+00250 116D   08                 inx
+00251 116E   5F                 clrb
+00252 116F   86     04          ldaa    #$04
+00253 1171   06                 tap
+00254 1172 26037E 145F          lbeq    f31
+00255 1177   E7     00  s31     stab    0,x
+00256 1179   08                 inx
+00257 117A   5F                 clrb
+00258 117B   86     00          ldaa    #$00
+00259 117D   06                 tap
+00260 117E 26037E 1463          lbeq    f32
+00261 1183   E7     00  s32     stab    0,x
+00262 1185   08                 inx
+00263                   ;
+00264                   ; LBVC: CC=$00 takes it, CC=$02 doesn't
+00265                   ;   expect 00A0: 01 00 01 00
+00266 1186   5F                 clrb
+00267 1187   86     00          ldaa    #$00
+00268 1189   06                 tap
+00269 118A   28     02          lbvc    t33
+00270 118C   20     01          bra     s33
+00271 118E   5C         t33     incb
+00272 118F   E7     00  s33     stab    0,x
+00273 1191   08                 inx
+00274 1192   5F                 clrb
+00275 1193   86     02          ldaa    #$02
+00276 1195   06                 tap
+00277 1196   28     02          lbvc    t34
+00278 1198   20     01          bra     s34
+00279 119A   5C         t34     incb
+00280 119B   E7     00  s34     stab    0,x
+00281 119D   08                 inx
+00282 119E   5F                 clrb
+00283 119F   86     00          ldaa    #$00
+00284 11A1   06                 tap
+00285 11A2 29037E 1467          lbvc    f35
+00286 11A7   E7     00  s35     stab    0,x
+00287 11A9   08                 inx
+00288 11AA   5F                 clrb
+00289 11AB   86     02          ldaa    #$02
+00290 11AD   06                 tap
+00291 11AE 29037E 146B          lbvc    f36
+00292 11B3   E7     00  s36     stab    0,x
+00293 11B5   08                 inx
+00294                   ;
+00295                   ; LBVS: CC=$02 takes it, CC=$00 doesn't
+00296                   ;   expect 00A4: 01 00 01 00
+00297 11B6   5F                 clrb
+00298 11B7   86     02          ldaa    #$02
+00299 11B9   06                 tap
+00300 11BA   29     02          lbvs    t37
+00301 11BC   20     01          bra     s37
+00302 11BE   5C         t37     incb
+00303 11BF   E7     00  s37     stab    0,x
+00304 11C1   08                 inx
+00305 11C2   5F                 clrb
+00306 11C3   86     00          ldaa    #$00
+00307 11C5   06                 tap
+00308 11C6   29     02          lbvs    t38
+00309 11C8   20     01          bra     s38
+00310 11CA   5C         t38     incb
+00311 11CB   E7     00  s38     stab    0,x
+00312 11CD   08                 inx
+00313 11CE   5F                 clrb
+00314 11CF   86     02          ldaa    #$02
+00315 11D1   06                 tap
+00316 11D2 28037E 146F          lbvs    f39
+00317 11D7   E7     00  s39     stab    0,x
+00318 11D9   08                 inx
+00319 11DA   5F                 clrb
+00320 11DB   86     00          ldaa    #$00
+00321 11DD   06                 tap
+00322 11DE 28037E 1473          lbvs    f40
+00323 11E3   E7     00  s40     stab    0,x
+00324 11E5   08                 inx
+00325                   ;
+00326                   ; LBPL: CC=$00 takes it, CC=$08 doesn't
+00327                   ;   expect 00A8: 01 00 01 00
+00328 11E6   5F                 clrb
+00329 11E7   86     00          ldaa    #$00
+00330 11E9   06                 tap
+00331 11EA   2A     02          lbpl    t41
+00332 11EC   20     01          bra     s41
+00333 11EE   5C         t41     incb
+00334 11EF   E7     00  s41     stab    0,x
+00335 11F1   08                 inx
+00336 11F2   5F                 clrb
+00337 11F3   86     08          ldaa    #$08
+00338 11F5   06                 tap
+00339 11F6   2A     02          lbpl    t42
+00340 11F8   20     01          bra     s42
+00341 11FA   5C         t42     incb
+00342 11FB   E7     00  s42     stab    0,x
+00343 11FD   08                 inx
+00344 11FE   5F                 clrb
+00345 11FF   86     00          ldaa    #$00
+00346 1201   06                 tap
+00347 1202 2B037E 1477          lbpl    f43
+00348 1207   E7     00  s43     stab    0,x
+00349 1209   08                 inx
+00350 120A   5F                 clrb
+00351 120B   86     08          ldaa    #$08
+00352 120D   06                 tap
+00353 120E 2B037E 147B          lbpl    f44
+00354 1213   E7     00  s44     stab    0,x
+00355 1215   08                 inx
+00356                   ;
+00357                   ; LBMI: CC=$08 takes it, CC=$00 doesn't
+00358                   ;   expect 00AC: 01 00 01 00
+00359 1216   5F                 clrb
+00360 1217   86     08          ldaa    #$08
+00361 1219   06                 tap
+00362 121A   2B     02          lbmi    t45
+00363 121C   20     01          bra     s45
+00364 121E   5C         t45     incb
+00365 121F   E7     00  s45     stab    0,x
+00366 1221   08                 inx
+00367 1222   5F                 clrb
+00368 1223   86     00          ldaa    #$00
+00369 1225   06                 tap
+00370 1226   2B     02          lbmi    t46
+00371 1228   20     01          bra     s46
+00372 122A   5C         t46     incb
+00373 122B   E7     00  s46     stab    0,x
+00374 122D   08                 inx
+00375 122E   5F                 clrb
+00376 122F   86     08          ldaa    #$08
+00377 1231   06                 tap
+00378 1232 2A037E 147F          lbmi    f47
+00379 1237   E7     00  s47     stab    0,x
+00380 1239   08                 inx
+00381 123A   5F                 clrb
+00382 123B   86     00          ldaa    #$00
+00383 123D   06                 tap
+00384 123E 2A037E 1483          lbmi    f48
+00385 1243   E7     00  s48     stab    0,x
+00386 1245   08                 inx
+00387                   ;
+00388                   ; LBGE: CC=$0A takes it, CC=$08 doesn't
+00389                   ;   expect 00B0: 01 00 01 00
+00390 1246   5F                 clrb
+00391 1247   86     0A          ldaa    #$0A
+00392 1249   06                 tap
+00393 124A   2C     02          lbge    t49
+00394 124C   20     01          bra     s49
+00395 124E   5C         t49     incb
+00396 124F   E7     00  s49     stab    0,x
+00397 1251   08                 inx
+00398 1252   5F                 clrb
+00399 1253   86     08          ldaa    #$08
+00400 1255   06                 tap
+00401 1256   2C     02          lbge    t50
+00402 1258   20     01          bra     s50
+00403 125A   5C         t50     incb
+00404 125B   E7     00  s50     stab    0,x
+00405 125D   08                 inx
+00406 125E   5F                 clrb
+00407 125F   86     0A          ldaa    #$0A
+00408 1261   06                 tap
+00409 1262 2D037E 1487          lbge    f51
+00410 1267   E7     00  s51     stab    0,x
+00411 1269   08                 inx
+00412 126A   5F                 clrb
+00413 126B   86     08          ldaa    #$08
+00414 126D   06                 tap
+00415 126E 2D037E 148B          lbge    f52
+00416 1273   E7     00  s52     stab    0,x
+00417 1275   08                 inx
+00418                   ;
+00419                   ; LBLT: CC=$02 takes it, CC=$00 doesn't
+00420                   ;   expect 00B4: 01 00 01 00
+00421 1276   5F                 clrb
+00422 1277   86     02          ldaa    #$02
+00423 1279   06                 tap
+00424 127A   2D     02          lblt    t53
+00425 127C   20     01          bra     s53
+00426 127E   5C         t53     incb
+00427 127F   E7     00  s53     stab    0,x
+00428 1281   08                 inx
+00429 1282   5F                 clrb
+00430 1283   86     00          ldaa    #$00
+00431 1285   06                 tap
+00432 1286   2D     02          lblt    t54
+00433 1288   20     01          bra     s54
+00434 128A   5C         t54     incb
+00435 128B   E7     00  s54     stab    0,x
+00436 128D   08                 inx
+00437 128E   5F                 clrb
+00438 128F   86     02          ldaa    #$02
+00439 1291   06                 tap
+00440 1292 2C037E 148F          lblt    f55
+00441 1297   E7     00  s55     stab    0,x
+00442 1299   08                 inx
+00443 129A   5F                 clrb
+00444 129B   86     00          ldaa    #$00
+00445 129D   06                 tap
+00446 129E 2C037E 1493          lblt    f56
+00447 12A3   E7     00  s56     stab    0,x
+00448 12A5   08                 inx
+00449                   ;
+00450                   ; LBGT: CC=$0A takes it, CC=$0E doesn't
+00451                   ;   expect 00B8: 01 00 01 00
+00452 12A6   5F                 clrb
+00453 12A7   86     0A          ldaa    #$0A
+00454 12A9   06                 tap
+00455 12AA   2E     02          lbgt    t57
+00456 12AC   20     01          bra     s57
+00457 12AE   5C         t57     incb
+00458 12AF   E7     00  s57     stab    0,x
+00459 12B1   08                 inx
+00460 12B2   5F                 clrb
+00461 12B3   86     0E          ldaa    #$0E
+00462 12B5   06                 tap
+00463 12B6   2E     02          lbgt    t58
+00464 12B8   20     01          bra     s58
+00465 12BA   5C         t58     incb
+00466 12BB   E7     00  s58     stab    0,x
+00467 12BD   08                 inx
+00468 12BE   5F                 clrb
+00469 12BF   86     0A          ldaa    #$0A
+00470 12C1   06                 tap
+00471 12C2 2F037E 1497          lbgt    f59
+00472 12C7   E7     00  s59     stab    0,x
+00473 12C9   08                 inx
+00474 12CA   5F                 clrb
+00475 12CB   86     0E          ldaa    #$0E
+00476 12CD   06                 tap
+00477 12CE 2F037E 149B          lbgt    f60
+00478 12D3   E7     00  s60     stab    0,x
+00479 12D5   08                 inx
+00480                   ;
+00481                   ; LBLE: CC=$08 takes it, CC=$0A doesn't
+00482                   ;   expect 00BC: 01 00 01 00
+00483 12D6   5F                 clrb
+00484 12D7   86     08          ldaa    #$08
+00485 12D9   06                 tap
+00486 12DA   2F     02          lble    t61
+00487 12DC   20     01          bra     s61
+00488 12DE   5C         t61     incb
+00489 12DF   E7     00  s61     stab    0,x
+00490 12E1   08                 inx
+00491 12E2   5F                 clrb
+00492 12E3   86     0A          ldaa    #$0A
+00493 12E5   06                 tap
+00494 12E6   2F     02          lble    t62
+00495 12E8   20     01          bra     s62
+00496 12EA   5C         t62     incb
+00497 12EB   E7     00  s62     stab    0,x
+00498 12ED   08                 inx
+00499 12EE   5F                 clrb
+00500 12EF   86     08          ldaa    #$08
+00501 12F1   06                 tap
+00502 12F2 2E037E 149F          lble    f63
+00503 12F7   E7     00  s63     stab    0,x
+00504 12F9   08                 inx
+00505 12FA   5F                 clrb
+00506 12FB   86     0A          ldaa    #$0A
+00507 12FD   06                 tap
+00508 12FE 2E037E 14A3          lble    f64
+00509 1303   E7     00  s64     stab    0,x
+00510 1305   08                 inx
+00511                   ;
+00512                   ; LBRA and LBSR, near (BRA, BSR) and far (JMP, JSR)
+00513                   ;   expect 00C0: 01 01 01 01
+00514 1306   5F                 clrb
+00515 1307   20     02          lbra    nbra
+00516 1309   20     01          bra     sbra
+00517 130B   5C         nbra    incb
+00518 130C   E7     00  sbra    stab    0,x
+00519 130E   08                 inx
+00520 130F   5F                 clrb
+00521 1310   7E   14A7          lbra    fbra
+00522 1313   E7     00  rbra    stab    0,x
+00523 1315   08                 inx
+00524 1316   5F                 clrb
+00525 1317   8D     0C          lbsr    nsub
+00526 1319   E7     00          stab    0,x
+00527 131B   08                 inx
+00528 131C   5F                 clrb
+00529 131D   BD   14AB          lbsr    fsub
+00530 1320   E7     00          stab    0,x
+00531 1322   08                 inx
+00532 1323   20     FE  done    bra     done
+00533 1325   5C         nsub    incb
+00534 1326   39                 rts
+00535                   ;
+00536                   ; the far targets
+00537 1327        0100          RMB     256
+00538 1427   5C         f3      incb
+00539 1428   7E   1027          lbra    s3
+00540 142B   5C         f4      incb
+00541 142C   7E   1033          lbra    s4
+00542 142F   5C         f7      incb
+00543 1430   7E   1057          lbra    s7
+00544 1433   5C         f8      incb
+00545 1434   7E   1063          lbra    s8
+00546 1437   5C         f11     incb
+00547 1438   7E   1087          lbra    s11
+00548 143B   5C         f12     incb
+00549 143C   7E   1093          lbra    s12
+00550 143F   5C         f15     incb
+00551 1440   7E   10B7          lbra    s15
+00552 1443   5C         f16     incb
+00553 1444   7E   10C3          lbra    s16
+00554 1447   5C         f19     incb
+00555 1448   7E   10E7          lbra    s19
+00556 144B   5C         f20     incb
+00557 144C   7E   10F3          lbra    s20
+00558 144F   5C         f23     incb
+00559 1450   7E   1117          lbra    s23
+00560 1453   5C         f24     incb
+00561 1454   7E   1123          lbra    s24
+00562 1457   5C         f27     incb
+00563 1458   7E   1147          lbra    s27
+00564 145B   5C         f28     incb
+00565 145C   7E   1153          lbra    s28
+00566 145F   5C         f31     incb
+00567 1460   7E   1177          lbra    s31
+00568 1463   5C         f32     incb
+00569 1464   7E   1183          lbra    s32
+00570 1467   5C         f35     incb
+00571 1468   7E   11A7          lbra    s35
+00572 146B   5C         f36     incb
+00573 146C   7E   11B3          lbra    s36
+00574 146F   5C         f39     incb
+00575 1470   7E   11D7          lbra    s39
+00576 1473   5C         f40     incb
+00577 1474   7E   11E3          lbra    s40
+00578 1477   5C         f43     incb
+00579 1478   7E   1207          lbra    s43
+00580 147B   5C         f44     incb
+00581 147C   7E   1213          lbra    s44
+00582 147F   5C         f47     incb
+00583 1480   7E   1237          lbra    s47
+00584 1483   5C         f48     incb
+00585 1484   7E   1243          lbra    s48
+00586 1487   5C         f51     incb
+00587 1488   7E   1267          lbra    s51
+00588 148B   5C         f52     incb
+00589 148C   7E   1273          lbra    s52
+00590 148F   5C         f55     incb
+00591 1490   7E   1297          lbra    s55
+00592 1493   5C         f56     incb
+00593 1494   7E   12A3          lbra    s56
+00594 1497   5C         f59     incb
+00595 1498   7E   12C7          lbra    s59
+00596 149B   5C         f60     incb
+00597 149C   7E   12D3          lbra    s60
+00598 149F   5C         f63     incb
+00599 14A0   7E   12F7          lbra    s63
+00600 14A3   5C         f64     incb
+00601 14A4   7E   1303          lbra    s64
+00602 14A7   5C         fbra    incb
+00603 14A8   7E   1313          lbra    rbra
+00604 14AB   5C         fsub    incb
+00605 14AC   39                 rts
+
+Symbols:
+done                        0 1323 A   f11                         0 1437 A   
+f12                         0 143B A   f15                         0 143F A   
+f16                         0 1443 A   f19                         0 1447 A   
+f20                         0 144B A   f23                         0 144F A   
+f24                         0 1453 A   f27                         0 1457 A   
+f28                         0 145B A   f3                          0 1427 A   
+f31                         0 145F A   f32                         0 1463 A   
+f35                         0 1467 A   f36                         0 146B A   
+f39                         0 146F A   f4                          0 142B A   
+f40                         0 1473 A   f43                         0 1477 A   
+f44                         0 147B A   f47                         0 147F A   
+f48                         0 1483 A   f51                         0 1487 A   
+f52                         0 148B A   f55                         0 148F A   
+f56                         0 1493 A   f59                         0 1497 A   
+f60                         0 149B A   f63                         0 149F A   
+f64                         0 14A3 A   f7                          0 142F A   
+f8                          0 1433 A   fbra                        0 14A7 A   
+fsub                        0 14AB A   nbra                        0 130B A   
+nsub                        0 1325 A   rbra                        0 1313 A   
+s1                          0 100F A   s10                         0 107B A   
+s11                         0 1087 A   s12                         0 1093 A   
+s13                         0 109F A   s14                         0 10AB A   
+s15                         0 10B7 A   s16                         0 10C3 A   
+s17                         0 10CF A   s18                         0 10DB A   
+s19                         0 10E7 A   s2                          0 101B A   
+s20                         0 10F3 A   s21                         0 10FF A   
+s22                         0 110B A   s23                         0 1117 A   
+s24                         0 1123 A   s25                         0 112F A   
+s26                         0 113B A   s27                         0 1147 A   
+s28                         0 1153 A   s29                         0 115F A   
+s3                          0 1027 A   s30                         0 116B A   
+s31                         0 1177 A   s32                         0 1183 A   
+s33                         0 118F A   s34                         0 119B A   
+s35                         0 11A7 A   s36                         0 11B3 A   
+s37                         0 11BF A   s38                         0 11CB A   
+s39                         0 11D7 A   s4                          0 1033 A   
+s40                         0 11E3 A   s41                         0 11EF A   
+s42                         0 11FB A   s43                         0 1207 A   
+s44                         0 1213 A   s45                         0 121F A   
+s46                         0 122B A   s47                         0 1237 A   
+s48                         0 1243 A   s49                         0 124F A   
+s5                          0 103F A   s50                         0 125B A   
+s51                         0 1267 A   s52                         0 1273 A   
+s53                         0 127F A   s54                         0 128B A   
+s55                         0 1297 A   s56                         0 12A3 A   
+s57                         0 12AF A   s58                         0 12BB A   
+s59                         0 12C7 A   s6                          0 104B A   
+s60                         0 12D3 A   s61                         0 12DF A   
+s62                         0 12EB A   s63                         0 12F7 A   
+s64                         0 1303 A   s7                          0 1057 A   
+s8                          0 1063 A   s9                          0 106F A   
+sbra                        0 130C A   start                       0 1000 A   
+t1                          0 100E A   t10                         0 107A A   
+t13                         0 109E A   t14                         0 10AA A   
+t17                         0 10CE A   t18                         0 10DA A   
+t2                          0 101A A   t21                         0 10FE A   
+t22                         0 110A A   t25                         0 112E A   
+t26                         0 113A A   t29                         0 115E A   
+t30                         0 116A A   t33                         0 118E A   
+t34                         0 119A A   t37                         0 11BE A   
+t38                         0 11CA A   t41                         0 11EE A   
+t42                         0 11FA A   t45                         0 121E A   
+t46                         0 122A A   t49                         0 124E A   
+t5                          0 103E A   t50                         0 125A A   
+t53                         0 127E A   t54                         0 128A A   
+t57                         0 12AE A   t58                         0 12BA A   
+t6                          0 104A A   t61                         0 12DE A   
+t62                         0 12EA A   t9                          0 106E A   
+
+00000 errors
+00000 warnings

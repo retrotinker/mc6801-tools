@@ -64,9 +64,12 @@ enum
     IMMED,			/* immediate only (ANDCC, ORCC) */
     INHER,			/* inherent, like CLC or CLRA */
     SHORT,			/* short branches */
+    LONG,			/* long branches: LBRA, LBSR, LBcc */
 };
 
 /* Special opcodes. */
 
+# define BRA_OPCODE		0x20
+# define BSR_OPCODE		0x8D
 # define JMP_OPCODE		0x7E
 # define JSR_OPCODE		0xBD
