@@ -2,8 +2,12 @@
 #
 # Worked out by instruction from the data sheets' instruction tables,
 # not from the simulator's opcode tables: the MC6801 column from
-# Motorola's MC6801/MC6803 data sheet (DS9842), the HD6301 column from
-# Hitachi's HD6301V1 and HD6303R data sheets (the same CPU core).  "-"
+# Motorola's MC6801/MC6803 data sheet, Tables 9-14
+# (https://datasheets.chipdb.org/Motorola/mc6801_3.pdf),
+# the HD6301 column from Hitachi's HD6301V1 data sheet, Table 13
+# (https://datasheets.chipdb.org/Hitachi/6301/HD6301V1.pdf; the
+# HD6303R has the same CPU core).  Every entry has been checked against
+# them (the HD6301V1 table leaves NEGA/NEGB out of its one-cycle list).  "-"
 # means the MC6801 has no such instruction.  The modes are those of
 # m6801ops.h (inh, imm, imm16, dir, idx, ext, rel, bitdir, bitidx).
 #

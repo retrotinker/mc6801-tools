@@ -491,9 +491,12 @@ static void add_cycles(unsigned n)
 	}
 }
 
-/* each opcode's cycles: the MC6801/MC6803 data sheet's (Motorola
-   DS9842), and the HD6301V1/HD6303R data sheets' (Hitachi), which are
-   fewer for most instructions; 0 for an illegal opcode.  WAI's and SLP's
+/* each opcode's cycles: the MC6801/MC6803 data sheet's (Motorola,
+   https://datasheets.chipdb.org/Motorola/mc6801_3.pdf,
+   Tables 9-14), and the HD6301V1 data sheet's (Hitachi,
+   https://datasheets.chipdb.org/Hitachi/6301/HD6301V1.pdf,
+   Table 13; the HD6303R's core is the same), which are fewer for most
+   instructions; every entry checked against them; 0 for an illegal opcode.  WAI's and SLP's
    are the cycles before they wait.  Branches take 3 whether or not they
    are taken.  tests/cycles.tab has them by instruction. */
 static const unsigned char cycles6801[256] = {

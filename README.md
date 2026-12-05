@@ -28,7 +28,8 @@ Features:
   output, exit status, interrupt lines, a timer and a cycle counter) and
   its exit statuses
 - IRQ and NMI with the 6801's full stack frame, `SWI`, `WAI` and `SLP`
-- cycle counts from the MC6801 data sheet, or the HD6301/HD6303's own:
+- cycle counts from the MC6801 data sheet, or the HD6301/HD6303's own
+  (every opcode checked against them; links in the manual):
   in the trace, as a total (`--cycles`), and as a counter and a cycle
   timer in the I/O block
 - a per-instruction trace, a listing mode, and an instruction limit
