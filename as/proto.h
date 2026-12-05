@@ -69,6 +69,7 @@ void minher P((void));
 
 void getcomma P((void));
 void mshort P((void));
+void mlong P((void));
 
 /* pops.c */
 bool_pt checksegrel P((struct sym_s *symptr));

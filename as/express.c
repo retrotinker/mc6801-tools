@@ -262,14 +262,18 @@ PUBLIC void factor(void)
 					lastexp.sym = symptr;
 				}
 				if (pass != last_pass) {
+					/* possible flags for pass 1; IMPBIT
+					   too, so that an instruction's size
+					   (a long branch's) is the same in
+					   every pass */
 					if (last_pass == 1)
 						lastexp.data = symptr->data &
-						    (FORBIT | RELBIT | UNDBIT |
-						     SEGM);
+						    (FORBIT | IMPBIT | RELBIT |
+						     UNDBIT | SEGM);
 					else
 						lastexp.data = symptr->data &
-						    (RELBIT | UNDBIT | SEGM);
-					/* possible flags for pass 1 */
+						    (IMPBIT | RELBIT | UNDBIT |
+						     SEGM);
 					lastexp.offset =
 					    symptr->value_reg_or_op.value;
 				} else {

@@ -93,6 +93,7 @@ EXTERN bool_t haspostb;		/* postb is written even if 0 (a mask) */
 EXTERN unsigned char pcrflag;	/* OBJ_RMASK set if addressing is PC-relative */
 EXTERN int last_pass;		/* Pass number of last pass */
 EXTERN int dirty_pass;		/* Set if this pass had a label movement */
+EXTERN unsigned lbranches;	/* long branches met so far in this pass */
 
 EXTERN int textseg;		/* Text segment id */
 

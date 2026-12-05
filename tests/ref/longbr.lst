@@ -1,0 +1,112 @@
+00001                   ; longbr.s - long branches: LBRA, LBSR and LBcc are assembled as BRA, BSR
+00002                   ; and Bcc when the target is in this counter and in reach (-128 to +127
+00003                   ; from the next instruction), otherwise as JMP, JSR, or the opposite
+00004                   ; branch over a JMP (B!cc *+5, JMP target)
+00005                   	IMPORT	ext
+00006 0000              	.TEXT
+00007                   ; the limits: -128 and +127 are short, -129 and +128 long
+00008 0000        007E  b128	RMB	126
+00009 007E   20     80  	lbra	b128		; 20 80
+00010 0080        007F  b129	RMB	127
+00011 00FF   7E   0080> 	lbra	b129		; 7E: offset -129
+00012 0102   27     7F  	lbeq	f127		; 27 7F
+00013 0104        007F  	RMB	127
+00014 0183 27037E 0208> f127	lbne	f128		; 27 03 7E (BEQ over JMP): offset +128
+00015 0188        0080  	RMB	128
+00016 0208   8D     FE  f128	lbsr	f128		; 8D FE
+00017                   ;
+00018                   ; every LBcc, near (Bcc) and far (the opposite Bcc, 03, 7E, address)
+00019 020A   22     1E  	lbhi	near		; HI
+00020 020C   23     1C  	lbls	near		; LS
+00021 020E   24     1A  	lbcc	near		; CC
+00022 0210   24     18  	lbhs	near		; HS
+00023 0212   25     16  	lbcs	near		; CS
+00024 0214   25     14  	lblo	near		; LO
+00025 0216   26     12  	lbne	near		; NE
+00026 0218   27     10  	lbeq	near		; EQ
+00027 021A   28     0E  	lbvc	near		; VC
+00028 021C   29     0C  	lbvs	near		; VS
+00029 021E   2A     0A  	lbpl	near		; PL
+00030 0220   2B     08  	lbmi	near		; MI
+00031 0222   2C     06  	lbge	near		; GE
+00032 0224   2D     04  	lblt	near		; LT
+00033 0226   2E     02  	lbgt	near		; GT
+00034 0228   2F     00  	lble	near		; LE
+00035             022A> near
+00036 022A 23037E 0350> 	lbhi	far
+00037 022F 22037E 0350> 	lbls	far
+00038 0234 25037E 0350> 	lbcc	far
+00039 0239 25037E 0350> 	lbhs	far
+00040 023E 24037E 0350> 	lbcs	far
+00041 0243 24037E 0350> 	lblo	far
+00042 0248 27037E 0350> 	lbne	far
+00043 024D 26037E 0350> 	lbeq	far
+00044 0252 29037E 0350> 	lbvc	far
+00045 0257 28037E 0350> 	lbvs	far
+00046 025C 2B037E 0350> 	lbpl	far
+00047 0261 2A037E 0350> 	lbmi	far
+00048 0266 2D037E 0350> 	lbge	far
+00049 026B 2C037E 0350> 	lblt	far
+00050 0270 2F037E 0350> 	lbgt	far
+00051 0275 2E037E 0350> 	lble	far
+00052                   ;
+00053                   ; LBRA and LBSR, near and far, forward and backward
+00054 027A   20     FE  back	lbra	back		; 20 FE
+00055 027C   8D     FC  	lbsr	back		; 8D FC
+00056 027E   20     02  	lbra	nearf		; 20 02
+00057 0280   8D     00  	lbsr	nearf		; 8D 00
+00058 0282   7E   0350> nearf	lbra	far		; 7E
+00059 0285   BD   0350> 	lbsr	far		; BD
+00060 0288        00C8  	RMB	200
+00061 0350   7E   022A> far	lbra	near		; 7E: backward
+00062 0353   BD   022A> 	lbsr	near		; BD
+00063 0356 24037E 027A> 	lbcs	back		; 24 03 7E
+00064                   ;
+00065                   ; an imported target, one imported only later in the source, one in
+00066                   ; another counter and an absolute one: long, with relocation (except
+00067                   ; the absolute one)
+00068 035B   7E   0000> 	lbra	ext
+00069 035E   BD   0000> 	lbsr	ext
+00070 0361 27037E 0000> 	lbne	ext
+00071 0366 26037E 0000> 	lbeq	later
+00072 036B   7E   0000> 	lbra	data
+00073 036E   BD   1234  	lbsr	$1234
+00074                   ;
+00075                   ; a cascade: lbeq cfar grows (pass 1), pushing cendb out of lbra's
+00076                   ; reach (pass 2), which pushes cendc out of lbne's (pass 3)
+00077 0371 27037E 03F6> 	lbne	cendc		; 27 03 7E: offset +128 once lbra is long
+00078 0376   7E   03FB> 	lbra	cendb		; 7E: offset +130 once lbeq is long
+00079 0379        007D  	RMB	125
+00080 03F6 26037E 047B> cendc	lbeq	cfar		; 26 03 7E
+00081 03FB        0080  cendb	RMB	128
+00082 047B   39         cfar	rts
+00083                   ;
+00084                   ; a target given by an EQU of a later label, known only from the second
+00085                   ; pass: near (the third pass waits for it); and with a chain of EQUs,
+00086                   ; known later still: far
+00087 047C   20     01  	lbra	alias		; 20 01
+00088             047F> alias	equ	there
+00089 047E   01         	nop
+00090 047F   7E   0482> there	lbra	alias2		; 7E
+00091             0482> alias2	equ	alias3
+00092             0482> alias3	equ	last
+00093 0482   39         last	rts
+00094                   ;
+00095 0000              	.DATA
+00096 0000          01  data	FCB	1
+00097                   	IMPORT	later
+
+Symbols:
+alias                       0 047F R   alias2                      0 0482 R   
+alias3                      0 0482 R   b128                        0 0000 R   
+b129                        0 0080 R   back                        0 027A R   
+cendb                       0 03FB R   cendc                       0 03F6 R   
+cfar                        0 047B R   data                        3 0000 R   
+ext                         0 0000 R I f127                        0 0183 R   
+f128                        0 0208 R   far                         0 0350 R   
+last                        0 0482 R   later                       3 0000 R I 
+near                        0 022A R   nearf                       0 0282 R   
+there                       0 047F R   
+
+00000 errors
+00000 warnings

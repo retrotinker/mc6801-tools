@@ -37,7 +37,7 @@ other's tests rebuilt for this CPU to see whether the bug is here too.
 * `make`, `make clean`, `make install` (`PREFIX`, default
   `/usr/local/m6801-tools`; `MANDIR`; `DESTDIR`).
 * `make check`: builds the tools, `tests/sim/sim6801` and
-  `tests/sim/casdec`, and runs `tests/run.sh` (790 output files compared
+  `tests/sim/casdec`, and runs `tests/run.sh` (803 output files compared
   with `tests/ref`).
 * `tests/run.sh -u`: replace the references with the current outputs.
   Only after checking every changed and new file: explain each change,
@@ -68,7 +68,9 @@ other's tests rebuilt for this CPU to see whether the bug is here too.
 * `tests/sim/sim6801.c` runs programs (S-records, Intel hex, raw
   binary): the demo, the manual's ROM example, `arith.s`/`branch.s`/
   `stack.s`/`hd6301.s` (values worked out from the data sheets, in their
-  `; expect` comments; `hd6301.s` on `sim6801 -c 6301`), and `allops.s`
+  `; expect` comments; `hd6301.s` on `sim6801 -c 6301`; `longbr.s` runs
+  every long branch taken and not taken in both forms, and its listing
+  is kept to show the forms), and `allops.s`
   (and `allops6301.s`, with `-c 6301`) checks that the simulator and
   `objdump01 -d` decode every opcode as `as01` encodes it.
 * `tests/sim/casdec.c` decodes MC-10 `.cas`/`.wav` (written from the
@@ -139,6 +141,23 @@ other's tests rebuilt for this CPU to see whether the bug is here too.
   so forward references to page zero (DPAGE or `EQU`) get direct
   addressing.
 * `as01`: warnings on by default (`-w` off); `ORG`/`BLOCK` need `-b`.
+* **Long branches** (`LBRA`, `LBSR`, `LBcc` with the 6809's names;
+  routine `LONG`, `mlong()` in `as/mops.c`; no `LBRN`): `BRA`/`BSR`/
+  `Bcc` when the target is defined, in the same counter (or both
+  absolute) and in reach of the short form, otherwise `JMP`/`JSR`
+  extended or `B!cc *+5` + `JMP` (written as `page`, `opcode` 03,
+  `postb` 7E and the address, so genbin/genobj/genlist need nothing
+  new). Sizes only grow: `lbfar[]`, by the branch's number in the pass
+  (`lbranches`, reset in `initp1p2()`), keeps a branch long once a pass
+  made it long; a size change moves labels, which sets `dirty_pass`
+  and so another pass (the existing mechanism). An undefined target
+  is near in pass 0 and in pass 1 (which sets `dirty_pass`, for an
+  `EQU` of a later label), far from pass 2 (`-u` imports, errors).
+  `factor()` keeps `IMPBIT` in the early passes too, so an import is
+  far in every pass, not only the last. Tests: `tests/src/longbr.s`
+  (limits, every LBcc both ways, imports/other counter, a three-level
+  cascade, EQU targets), `tests/sim/longbr.s`, the manual's `jumps.s`.
+  Not in the opcode table (`gen-opcodes.py` skips `LONG`).
 * **HD6301:** `as01 -c 6301` (or `6303`; `6801`/`6803` is the default)
   or a `CPU` directive before the first instruction (a module is for one
   processor) enables `XGDX`, `SLP` (routine `HINHER`) and `AIM`/`OIM`/

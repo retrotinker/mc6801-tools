@@ -200,7 +200,11 @@ def opcode(as01, workdir, mnemonic, operand, options):
 
 def main():
     keywords_c, as01 = sys.argv[1], os.path.abspath(sys.argv[2])
-    routines = dict(mnemonics(keywords_c))
+    # the long branches (LONG) are not instructions of their own: each
+    # is assembled as a branch, a jump or both
+    routines = dict((name, routine)
+                    for name, routine in mnemonics(keywords_c)
+                    if routine != "LONG")
     names = sorted(routines)
     rows = []
     with tempfile.TemporaryDirectory() as workdir:
