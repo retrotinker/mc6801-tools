@@ -1,4 +1,6 @@
 ; hd6301.s - the HD6301's own instructions and their condition codes
+; SIMARGS: -c 6301 -e 0x1000 -d 0x0080-0x00B7
+; ASARGS: -c 6301
 ;
 ; Assembled with -c 6301 and run on sim6801 -c 6301.  Each case sets
 ; the condition codes (TAP), does one AIM, OIM, EIM or TIM, and stores

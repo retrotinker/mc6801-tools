@@ -1,4 +1,5 @@
 ; stack.s - subroutines, the stack, SWI and RTI
+; SIMARGS: -e 0x1000 -d 0x0080-0x00CF
 ;
 ; Results are stored in RAM from $80 on; the "expect" comments give the
 ; values worked out from the MC6801 data sheet, which the reference

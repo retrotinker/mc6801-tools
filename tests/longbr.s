@@ -1,4 +1,5 @@
 ; longbr.s - the long branches (LBRA, LBSR, LBcc), run in both forms
+; SIMARGS: -e 0x1000 -d 0x0080-0x00C3
 ;
 ; Each LBcc is tried four times, with the condition codes set by TAP:
 ; with a near target (assembled as Bcc) taken and not taken, then with

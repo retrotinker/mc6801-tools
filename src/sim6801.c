@@ -1,6 +1,8 @@
 /*
- * sim6801 - an MC6801 instruction set simulator for the regression tests
- * (and, with -c 6301, an HD6301 one)
+ * sim6801 - a headless MC6801 simulator for tests (and, with -c 6301, an
+ * HD6301 one).  It was the regression tests' simulator in mc6801-tools,
+ * split out of it with its history; m6801ops.c/.h are a copy of
+ * mc6801-tools' ld/m6801ops.c/.h, kept in step with it.
  *
  * Loads a program (Motorola S-records, Intel hex, or a raw binary at
  * -a), runs it
@@ -45,7 +47,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../../ld/m6801ops.h"
+#include "m6801ops.h"
 
 #define MAXADDRS	16
 #define RUNAWAY		10000000UL
@@ -829,13 +831,34 @@ static unsigned number(const char *s, unsigned max)
 	return v;
 }
 
-static void usage(void)
+static void usage(FILE *f)
 {
-	fprintf(stderr,
-		"usage: %s [-a addr] [-c cpu] [-e addr] [-s addr] [-r addr]"
-		" [-x addr]\n"
-		"       [-p addr] [-w addr=word] [-n count] [-d from-to] [-t]"
-		" [-L] file\n", progname);
+	fprintf(f,
+		"usage: %s [options] file\n"
+		"  -a addr       load a raw binary file at addr (default: S-records\n"
+		"                or Intel hex)\n"
+		"  -c cpu        the processor: 6801 or 6803 (the default), or 6301 or\n"
+		"                6303 (the HD6301)\n"
+		"  -e addr       start at addr (default: the file's start address, or\n"
+		"                the reset vector at $FFFE)\n"
+		"  -s addr       initial stack pointer (default $00FF)\n"
+		"  -r addr       call the program as a subroutine returning to addr\n"
+		"  -x addr       stop when execution reaches addr (repeatable)\n"
+		"  -p addr       character output: at addr, write the character in A\n"
+		"                and return (repeatable)\n"
+		"  -w addr=word  store a 16-bit word before running (repeatable)\n"
+		"  -n count      stop after count instructions\n"
+		"  -d from-to    after the run, dump memory from from to to (repeatable)\n"
+		"  -t            trace each instruction on standard error\n"
+		"  -L            list the loaded bytes as instructions instead of\n"
+		"                running them\n"
+		"  -h, --help    print this summary\n"
+		"  --version     print the version\n", progname);
+}
+
+static void bad_usage(void)
+{
+	usage(stderr);
 	exit(1);
 }
 
@@ -864,6 +887,14 @@ int main(int argc, char **argv)
 		const char *opt = argv[argn];
 		const char *arg;
 
+		if (strcmp(opt, "-h") == 0 || strcmp(opt, "--help") == 0) {
+			usage(stdout);
+			return 0;
+		}
+		if (strcmp(opt, "--version") == 0) {
+			printf("sim6801 %s\n", SIM6801_VERSION);
+			return 0;
+		}
 		if (strcmp(opt, "-t") == 0) {
 			trace = 1;
 			continue;
@@ -873,7 +904,7 @@ int main(int argc, char **argv)
 			continue;
 		}
 		if (strlen(opt) != 2 || ++argn >= argc)
-			usage();
+			bad_usage();
 		arg = argv[argn];
 		switch (opt[1]) {
 		case 'a':
@@ -945,11 +976,11 @@ int main(int argc, char **argv)
 			}
 			break;
 		default:
-			usage();
+			bad_usage();
 		}
 	}
 	if (argn != argc - 1)
-		usage();
+		bad_usage();
 	file = argv[argn];
 
 	if (!(f = fopen(file, raw ? "rb" : "r")))

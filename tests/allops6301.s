@@ -1,4 +1,5 @@
 ; allops6301.s - every HD6301-only instruction in every addressing mode
+; ASARGS: -c 6301
 ;
 ; As for allops.s, assembled with -c 6301: the simulator (sim6801
 ; -c 6301 -L) and objdump01 -d must decode the same instruction at every

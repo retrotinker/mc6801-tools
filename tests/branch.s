@@ -1,4 +1,5 @@
 ; branch.s - the conditional branches after comparisons
+; SIMARGS: -e 0x1000 -d 0x0080-0x00CF
 ;
 ; For each comparison, every branch instruction is tried, and $01 (taken)
 ; or $00 (not taken) is stored in RAM from $80 on, one byte per branch in

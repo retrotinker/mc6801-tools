@@ -1,4 +1,5 @@
 ; arith.s - arithmetic and logical instructions and their condition codes
+; SIMARGS: -e 0x1000 -d 0x0080-0x00CF
 ;
 ; Each case sets the condition codes to a known value (C0, or C1 with
 ; carry set), does one operation, and stores the result and then the
