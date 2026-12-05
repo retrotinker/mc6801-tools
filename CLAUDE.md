@@ -118,7 +118,8 @@ other's tests rebuilt for this CPU to see whether the bug is here too.
   warnings) → `gh release create` with notes (incompatible changes
   first, compare link) and the x86_64, noarch `-doc` and source RPMs.
   Releases through 2.2.1 were built for Fedora 44
-  (`mock -r fedora-44-x86_64`); 2.2.2's for Fedora 45, the host's.
+  (`mock -r fedora-44-x86_64`); 2.2.2's for Fedora 45, the host's;
+  2.3.0's for both (one source RPM, rebuilt in mock for each).
 
 ## Key decisions and behavior
 
