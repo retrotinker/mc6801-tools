@@ -1,5 +1,5 @@
 Name:           mc6801-tools
-Version:        2.2.2
+Version:        2.3.0
 Release:        1%{?dist}
 Summary:        Assembler, linker and binary utilities for the Motorola MC6801
 
@@ -81,6 +81,13 @@ test -s demo-check/main.wav
 %doc doc/mc6801-tools-manual.pdf demo
 
 %changelog
+* Sat Dec 05 2026 John W. Linville <linville@tuxdriver.com> - 2.3.0-1
+- Update to 2.3.0: the HD6301/HD6303 instructions (as01 -c 6301 and the
+  CPU directive: XGDX, SLP, AIM, OIM, EIM, TIM), with each object's
+  processor recorded in its header, executables marked by ld01, and
+  objdump01 showing and disassembling them; and long branches (LBRA,
+  LBSR, LBcc), which as01 makes short or long as each target needs
+
 * Wed Dec 02 2026 John W. Linville <linville@tuxdriver.com> - 2.2.2-1
 - Update to 2.2.2: fixes from a review of bcc09's ld09 and objcopy09,
   which share this code: ld01's LOC 15 definitions, empty script
