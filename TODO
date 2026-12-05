@@ -1,2 +1,4 @@
 - Support an MC6800-only target option in as01
   - Ensure ld01 and companion tools distinguish MC6800-only objects from MC6801 objects   
+- Add mc10-compatible graphics output to sim6801
+- Split-off sim6801 into it's own project
