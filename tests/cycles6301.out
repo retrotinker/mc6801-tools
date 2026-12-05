@@ -1,0 +1,8 @@
+OK counter
+OK irq response
+OK nmi response
+OK swi and rti
+OK wai and the cycle timer
+OK slp and the cycle timer
+OK cycle timer
+rc=0

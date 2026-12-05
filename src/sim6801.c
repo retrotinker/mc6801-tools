@@ -23,6 +23,8 @@
  * (exit status 1).  With --io, the exit statuses are sim6809's.
  */
 
+#include <inttypes.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -82,8 +84,14 @@ enum {
 	IO_TIMLO = 9,		/* write: the timer period in instructions;
 				   starts the timer (0 stops it) */
 	IO_TIMLINE = 10,	/* write: the lines the timer asserts */
+	IO_TIMMODE = 11,	/* write: TIM_CYCLES = the period counts cycles */
+	IO_CYCLES = 12,		/* read +12..+15: the cycle counter,
+				   big-endian; the read of +12 latches all
+				   four bytes */
 	IO_SIZE = 16
 };
+
+enum { TIM_CYCLES = 1 };
 
 /* interrupt lines, as bits of IO_INTSET, IO_INTCLR and IO_TIMLINE: IRQ
    is level-triggered (asserted until released), NMI an edge (one NMI per
@@ -100,6 +108,16 @@ static int nmi_pending;
 static unsigned tim_hi;			/* IO_TIMHI's byte */
 static unsigned timer_period, timer_count;	/* 0: the timer is off */
 static unsigned timer_lines = INT_IRQ;
+static int timer_cycles;		/* IO_TIMMODE: the period counts cycles */
+static long timer_left;			/* then: cycles until it fires */
+
+/* cycles, as the data sheets count them: completed before the current
+   instruction (an interrupt's response and a step spent waiting count
+   too); the current instruction's; instructions executed */
+static uint64_t cycles;
+static unsigned cur_cyc;
+static uint64_t instructions;
+static unsigned char cyc_latch[4];	/* IO_CYCLES, latched by +12 */
 
 static int is_io(unsigned addr)
 {
@@ -116,6 +134,14 @@ static unsigned io_read(unsigned reg)
 		return c == EOF ? 0 : (unsigned)c;
 	case IO_INTSET:
 		return lines;
+	case IO_CYCLES:			/* latch the counter, low 32 bits */
+		for (c = 0; c < 4; c++)
+			cyc_latch[c] = (unsigned char)(cycles >> (24 - 8 * c));
+		/* FALLTHROUGH */
+	case IO_CYCLES + 1:
+	case IO_CYCLES + 2:
+	case IO_CYCLES + 3:
+		return cyc_latch[reg - IO_CYCLES];
 	}
 	return 0;
 }
@@ -151,9 +177,15 @@ static void io_write(unsigned reg, unsigned value)
 		break;
 	case IO_TIMLO:
 		timer_period = timer_count = tim_hi << 8 | value;
+		/* in cycles, the period starts after this instruction: its
+		   cycles (counted after it) are added back */
+		timer_left = (long)timer_period + cur_cyc;
 		break;
 	case IO_TIMLINE:
 		timer_lines = value & (INT_IRQ | INT_NMI);
+		break;
+	case IO_TIMMODE:
+		timer_cycles = value & TIM_CYCLES;
 		break;
 	}
 }
@@ -446,6 +478,69 @@ static void timer_fire(void)
 		nmi_pending = 1;
 }
 
+/* n cycles have passed: count them, and run down a cycle-mode timer */
+static void add_cycles(unsigned n)
+{
+	cycles += n;
+	if (timer_period && timer_cycles) {
+		timer_left -= (long)n;
+		while (timer_left <= 0) {
+			timer_left += timer_period;
+			timer_fire();
+		}
+	}
+}
+
+/* each opcode's cycles: the MC6801/MC6803 data sheet's (Motorola
+   DS9842), and the HD6301V1/HD6303R data sheets' (Hitachi), which are
+   fewer for most instructions; 0 for an illegal opcode.  WAI's and SLP's
+   are the cycles before they wait.  Branches take 3 whether or not they
+   are taken.  tests/cycles.tab has them by instruction. */
+static const unsigned char cycles6801[256] = {
+/*	 0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F */
+/* 0 */	 0, 2, 0, 0, 3, 3, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2,
+/* 1 */	 2, 2, 0, 0, 0, 0, 2, 2, 0, 2, 0, 2, 0, 0, 0, 0,
+/* 2 */	 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+/* 3 */	 3, 3, 4, 4, 3, 3, 3, 3, 5, 5, 3,10, 4,10, 9,12,
+/* 4 */	 2, 0, 0, 2, 2, 0, 2, 2, 2, 2, 2, 0, 2, 2, 0, 2,
+/* 5 */	 2, 0, 0, 2, 2, 0, 2, 2, 2, 2, 2, 0, 2, 2, 0, 2,
+/* 6 */	 6, 0, 0, 6, 6, 0, 6, 6, 6, 6, 6, 0, 6, 6, 3, 6,
+/* 7 */	 6, 0, 0, 6, 6, 0, 6, 6, 6, 6, 6, 0, 6, 6, 3, 6,
+/* 8 */	 2, 2, 2, 4, 2, 2, 2, 0, 2, 2, 2, 2, 4, 6, 3, 0,
+/* 9 */	 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 4, 4,
+/* A */	 4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 6, 6, 5, 5,
+/* B */	 4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 6, 6, 5, 5,
+/* C */	 2, 2, 2, 4, 2, 2, 2, 0, 2, 2, 2, 2, 3, 0, 3, 0,
+/* D */	 3, 3, 3, 5, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4,
+/* E */	 4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
+/* F */	 4, 4, 4, 6, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
+};
+
+static const unsigned char cycles6301[256] = {
+/*	 0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F */
+/* 0 */	 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+/* 1 */	 1, 1, 0, 0, 0, 0, 1, 1, 2, 2, 4, 1, 0, 0, 0, 0,
+/* 2 */	 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+/* 3 */	 1, 1, 3, 3, 1, 1, 4, 4, 4, 5, 1,10, 5, 7, 9,12,
+/* 4 */	 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1,
+/* 5 */	 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1,
+/* 6 */	 6, 7, 7, 6, 6, 7, 6, 6, 6, 6, 6, 5, 6, 4, 3, 5,
+/* 7 */	 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 4, 6, 4, 3, 5,
+/* 8 */	 2, 2, 2, 3, 2, 2, 2, 0, 2, 2, 2, 2, 3, 5, 3, 0,
+/* 9 */	 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 4, 4,
+/* A */	 4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
+/* B */	 4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 6, 5, 5,
+/* C */	 2, 2, 2, 3, 2, 2, 2, 0, 2, 2, 2, 2, 3, 0, 3, 0,
+/* D */	 3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4,
+/* E */	 4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
+/* F */	 4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
+};
+
+/* an interrupt's response: stacking the state and fetching the vector;
+   out of WAI, which stacked it already, only the vector */
+#define CYC_INTERRUPT	12
+#define CYC_WAI_WAKE	4
+
 /* can an interrupt still come, to be taken?  Only through the I/O block:
    an NMI pending, IRQ asserted while I is clear, or the timer running
    with a line that can be taken.  If none can, a program that waits for
@@ -483,6 +578,7 @@ static const char *interrupt(void)
 			waiting = 0;
 		return 0;
 	}
+	add_cycles(waiting == WAIT_WAI ? CYC_WAI_WAKE : CYC_INTERRUPT);
 	if (waiting != WAIT_WAI) {
 		push16(pc);
 		push16(x);
@@ -496,6 +592,43 @@ static const char *interrupt(void)
 	return name;
 }
 
+/* for -t: the operand of the instruction at addr, in as01's syntax
+   (a branch's target as an address) */
+static void operand(char *buf, enum m6801_mode mode, unsigned addr)
+{
+	unsigned p = (addr + 1) & 0xFFFF;
+
+	switch (mode) {
+	case M_IMM:
+		sprintf(buf, "#$%02X", mem[p]);
+		break;
+	case M_IMM16:
+		sprintf(buf, "#$%04X", peek16(p));
+		break;
+	case M_DIR:
+		sprintf(buf, "$%02X", mem[p]);
+		break;
+	case M_IDX:
+		sprintf(buf, "$%02X,X", mem[p]);
+		break;
+	case M_EXT:
+		sprintf(buf, "$%04X", peek16(p));
+		break;
+	case M_REL:
+		sprintf(buf, "$%04X", (addr + 2 + (signed char)mem[p]) & 0xFFFF);
+		break;
+	case M_BITDIR:
+		sprintf(buf, "#$%02X,$%02X", mem[p], mem[(p + 1) & 0xFFFF]);
+		break;
+	case M_BITIDX:
+		sprintf(buf, "#$%02X,$%02X,X", mem[p], mem[(p + 1) & 0xFFFF]);
+		break;
+	default:
+		buf[0] = 0;
+		break;
+	}
+}
+
 /* execute one instruction (or take an interrupt and execute the handler's
    first instruction, or spend a step waiting for one) */
 static enum stop step(void)
@@ -507,12 +640,14 @@ static enum stop step(void)
 
 	if ((took = interrupt()) && trace)
 		fprintf(stderr, "---- %s\n", took);
-	if (timer_period && --timer_count == 0) {
+	if (timer_period && !timer_cycles && --timer_count == 0) {
 		timer_count = timer_period;
 		timer_fire();
 	}
-	if (waiting)
+	if (waiting) {
+		add_cycles(1);		/* a step spent waiting: one cycle */
 		return RUNNING;
+	}
 	start = pc;
 	if (listed(stops, nstops, pc))
 		return AT_ADDRESS;
@@ -525,12 +660,18 @@ static enum stop step(void)
 	op = mem[pc];
 	o = m6801_op(op, hd6301);
 	mode = o->mode;
-	if (trace)
-		fprintf(stderr, "%04X  %02X %-5s A=%02X B=%02X X=%04X "
-			"SP=%04X CC=%02X\n", pc, op,
-			mode == M_ILL ? "???" : o->name, a, b, x, sp, cc);
+	if (trace) {
+		char arg[16];
+
+		operand(arg, mode, pc);
+		fprintf(stderr, "%04X  %02X %-5s %-9s A=%02X B=%02X X=%04X "
+			"SP=%04X CC=%02X CYC=%" PRIu64 "\n", pc, op,
+			mode == M_ILL ? "???" : o->name, arg, a, b, x, sp, cc,
+			cycles);
+	}
 	if (mode == M_ILL)
 		return ILLEGAL;
+	cur_cyc = (hd6301 ? cycles6301 : cycles6801)[op];
 	pc = (pc + 1) & 0xFFFF;
 
 	switch (mode) {
@@ -859,6 +1000,10 @@ static enum stop step(void)
 			break;
 		}
 	}
+	/* counted after the instruction, so a read of the cycle counter
+	   sees the count at its instruction's start */
+	instructions++;
+	add_cycles(cur_cyc);
 	return RUNNING;
 }
 
@@ -1088,7 +1233,10 @@ static void usage(FILE *f)
 		"  -w addr=word  store a 16-bit word before running (repeatable)\n"
 		"  -n count      stop after count instructions\n"
 		"  -d from-to    after the run, dump memory from from to to (repeatable)\n"
-		"  -t            trace each instruction on standard error\n"
+		"  -t            trace each instruction on standard error, with the\n"
+		"                cycles run before it (CYC=)\n"
+		"  --cycles      print the cycles and instructions run on standard\n"
+		"                error at the end\n"
 		"  -L            list the loaded bytes as instructions instead of\n"
 		"                running them\n"
 		"  -h, --help    print this summary\n"
@@ -1114,6 +1262,7 @@ int main(int argc, char **argv)
 	int have_limit = 0, have_entry = 0, raw = 0, listing = 0;
 	unsigned loadaddr = 0, entry = 0, i;
 	int have_return = 0, have_start = 0, reset = 0, nfiles = 0;
+	int show_cycles = 0;
 	unsigned retaddr = 0, start = 0;
 	enum stop why;
 	FILE *rep;
@@ -1165,6 +1314,10 @@ int main(int argc, char **argv)
 		}
 		if (strcmp(opt, "--reset") == 0) {
 			reset = 1;
+			continue;
+		}
+		if (strcmp(opt, "--cycles") == 0) {
+			show_cycles = 1;
 			continue;
 		}
 		if (++argn >= argc)
@@ -1289,6 +1442,9 @@ int main(int argc, char **argv)
 	}
 
 	fflush(stdout);
+	if (show_cycles)
+		fprintf(stderr, "%s: %" PRIu64 " cycles, %" PRIu64
+			" instructions\n", progname, cycles, instructions);
 	if (why == COUNT && !have_limit && !io_on) {
 		fprintf(stderr, "%s: no stop after %lu instructions\n",
 			progname, count);
