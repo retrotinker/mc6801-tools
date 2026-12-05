@@ -290,7 +290,7 @@ rmdir manual
 
 # objdump01 -d: object modules (relocated operands by name, data in
 # code) and an executable (labels, calls and branches by name)
-for f in disasm dpage romcrt one; do
+for f in disasm dpage romcrt one longbr; do
 	"$OD" -d $f.o | sed -n '/^DISASSEMBLY/,$p' > $f.dis
 done
 "$OD" -d demo.out | sed -n '/^DISASSEMBLY/,$p' > demo.dis
@@ -482,6 +482,12 @@ for t in arith branch stack; do
 	echo $? > sim-$t.rc
 	rm -f $t.bin
 done
+# the long branches, each in both forms (the listing shows which), taken
+# and not taken
+"$AS" -w- -b longbr.bin -l sim-longbr.lst "$tests"/sim/longbr.s > /dev/null 2>&1
+"$SIM" -a 0x1000 -e 0x1000 -d 0x0080-0x00C3 longbr.bin > sim-longbr.run 2>&1
+echo $? > sim-longbr.rc
+rm -f longbr.bin
 # the HD6301's instructions, on the simulator's HD6301
 "$AS" -w- -c 6301 -b hd6301.bin "$tests"/sim/hd6301.s > /dev/null 2>&1
 "$SIM" -c 6301 -a 0x1000 -e 0x1000 -d 0x0080-0x00B7 hd6301.bin \

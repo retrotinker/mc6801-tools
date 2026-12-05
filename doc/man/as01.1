@@ -36,7 +36,8 @@ for
 an absolute binary image, or both.
 It can also write a listing and a symbol table.
 .PP
-The assembler makes two passes over the source.
+The assembler makes at least three passes over the source, and more
+while the sizes of instructions are still changing.
 If
 .I srcfile
 is omitted, it reads standard input.
@@ -271,6 +272,50 @@ and
 .B JMP
 have no direct mode on the MC6801 and always use extended
 for non\-indexed operands.
+.SS Long branches
+A branch reaches \-128 to +127 bytes from the next instruction
+(further, the assembler reports \(lqaddress out of bounds\(rq).
+The long branches, named as on the 6809, reach any address:
+.TS
+l l l.
+\fBlbra\fP	\fBbra\fP	or \fBjmp\fP (extended)
+\fBlbsr\fP	\fBbsr\fP	or \fBjsr\fP (extended)
+\fBlb\fP\fIcc\fP	\fBb\fP\fIcc\fP	or the opposite branch over a \fBjmp\fP (5 bytes)
+.TE
+.PP
+where
+.I cc
+is
+.BR hi ,
+.BR ls ,
+.B cc
+(or
+.BR hs ),
+.B cs
+(or
+.BR lo ),
+.BR ne ,
+.BR eq ,
+.BR vc ,
+.BR vs ,
+.BR pl ,
+.BR mi ,
+.BR ge ,
+.BR lt ,
+.B gt
+or
+.BR le .
+There is no
+.BR lbrn ;
+use
+.BR brn .
+The short form is used when the target is in this module, in the same
+location counter (or both are absolute), and in reach; an imported
+target, one in another counter, or an absolute address in a
+relocatable module gets the long form.
+Branches start short and are made long when a pass finds them out of
+reach, and then stay long, while the passes go on until no label moves;
+so a branch whose target came nearer in a later pass may be left long.
 .SS HD6301
 With
 .B \-c 6301

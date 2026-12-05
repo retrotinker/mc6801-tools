@@ -326,6 +326,63 @@ PRIVATE void mshort2(void)
 	}
 }
 
+/* long branches: LBRA, LBSR and LBcc, made BRA, BSR or Bcc when the
+   target is in reach, otherwise JMP, JSR or the opposite branch over a
+   JMP. An instruction starts short and, once long in a pass, stays long
+   in the later ones (lbfar, by its number in the pass), so sizes only
+   grow and the passes, repeated while labels move, come to an end */
+
+PRIVATE unsigned char *lbfar;	/* 1 for each long branch made long */
+PRIVATE unsigned lbfarsize;	/* entries allocated in lbfar */
+
+PUBLIC void mlong(void)
+{
+	unsigned n;
+	bool_t far;
+
+	expres();
+	if ((n = lbranches++) >= lbfarsize) {
+		lbfar = asrealloc(lbfar, lbfarsize = n + 64);
+		memset(lbfar + n, 0, lbfarsize - n);
+	}
+	if (!(far = lbfar[n])) {
+		if (lastexp.data & UNDBIT) {
+			/* not yet defined: a forward reference in the
+			   first pass is taken to be near, and so is an
+			   EQU of a later label in the second (one more
+			   pass follows, to find it); after that, it is
+			   imported (-u) or an error */
+			if (pass == 1)
+				dirty_pass = TRUE;
+			far = pass > 1;
+		} else if (lastexp.data & IMPBIT)
+			far = TRUE;
+		else if (lastexp.data & RELBIT
+			 ? (lastexp.data ^ lcdata) & (RELBIT | SEGM)
+			 : lcdata & RELBIT)
+			/* in another counter, or absolute while this code
+			   is relocatable: the distance is not known */
+			far = TRUE;
+		else
+			far = !is8bitsignedoffset(lastexp.offset - (lc + 0x2));
+		lbfar[n] = far;
+	}
+	if (!far) {		/* BRA, BSR or Bcc */
+		mcount += 0x2;
+		lastexp.offset -= lc + 0x2;
+		lastexp.data &= ~(RELBIT | SEGM);
+	} else if (opcode == BRA_OPCODE || opcode == BSR_OPCODE) {
+		/* JMP or JSR extended */
+		opcode = opcode == BRA_OPCODE ? JMP_OPCODE : JSR_OPCODE;
+		mcount += 0x3;
+	} else {		/* the opposite branch over a JMP */
+		page = opcode ^ 0x1;
+		opcode = 0x3;	/* to the next instruction */
+		postb = JMP_OPCODE;
+		mcount += 0x5;
+	}
+}
+
 /* check if current symbol is a register, return register number or NOREG */
 
 PRIVATE reg_pt regchk(void)

@@ -322,7 +322,7 @@ are errors.
 | Direct | `ldaa $80` | Address in `$00`–`$FF`, one byte |
 | Extended | `ldaa $1234` | Any 16-bit address |
 | Indexed | `ldaa 5,x` | Unsigned 8-bit offset (0–255) from X; `,x` means `0,x` |
-| Relative | `bne loop` | Branches; target within -128 to +127 bytes |
+| Relative | `bne loop` | Branches; target within -128 to +127 bytes (or any distance with `lbne`, see [Long branches](#long-branches)) |
 
 The assembler chooses between direct and extended addressing on its
 own. It uses direct addressing when the address is in `$00`–`$FF`, even
@@ -372,6 +372,78 @@ names:
 | `LSL`, `LSLA`, `LSLB`, `LSLD` | `ASL`, `ASLA`, `ASLB`, `ASLD` |
 | `BHS` | `BCC` |
 | `BLO` | `BCS` |
+
+## Long branches {#long-branches}
+
+A branch reaches only -128 to +127 bytes from the next instruction;
+further than that, `as01` reports `address out of bounds`. The long
+branches, named as on the 6809, go any distance: `as01` assembles each
+one as the short branch when that reaches, and otherwise as a jump.
+
+| Long branch | Near (2 bytes) | Far |
+|:------------|:---------------|:----|
+| `LBRA` | `BRA` | `JMP` extended (3 bytes) |
+| `LBSR` | `BSR` | `JSR` extended (3 bytes) |
+| `LBcc` | `Bcc` | the opposite branch over a `JMP`: `B`*!cc* `*+5`, `JMP` (5 bytes) |
+
+`LBcc` is any of `LBHI`, `LBLS`, `LBCC` (or `LBHS`), `LBCS` (or `LBLO`),
+`LBNE`, `LBEQ`, `LBVC`, `LBVS`, `LBPL`, `LBMI`, `LBGE`, `LBLT`, `LBGT`
+and `LBLE`; `LBNE` far, for example, is `BEQ *+5` and `JMP`. There is
+no `LBRN`: a branch that is never taken has nothing to reach, so use
+`BRN`.
+
+The short form is used when the target is defined in the module, in
+the same location counter as the branch (or both are absolute, in a
+`-b` program), and within -128 to +127 bytes of the next instruction.
+An imported target, one in another location counter, or an absolute
+address in a relocatable module, takes the long form, and the linker
+fills in the `JMP` or `JSR` address. The listing shows the bytes
+written:
+
+```
+; jumps.s - long branches, each as short as the distance allows
+        IMPORT  putc
+        ENTRY   start
+start   ldaa    #'A'
+loop    lbsr    putc            ; imported: JSR
+        inca
+        cmpa    #'Z'
+        lbls    loop            ; near: BLS
+        lbne    done            ; far: BEQ over a JMP
+        lbra    start           ; near: BRA
+table   RMB     200
+done    rts
+```
+
+```
+$ as01 -l jumps.lst -o jumps.o jumps.s
+$ cat jumps.lst
+00001                   ; jumps.s - long branches, each as short as the distance allows
+00002                           IMPORT  putc
+00003                           ENTRY   start
+00004 0000   86     41  start   ldaa    #'A'
+00005 0002   BD   0000> loop    lbsr    putc            ; imported: JSR
+00006 0005   4C                 inca
+00007 0006   81     5A          cmpa    #'Z'
+00008 0008   23     F8          lbls    loop            ; near: BLS
+00009 000A 27037E 00D9>         lbne    done            ; far: BEQ over a JMP
+00010 000F   20     EF          lbra    start           ; near: BRA
+00011 0011        00C8  table   RMB     200
+00012 00D9   39         done    rts
+...
+```
+
+Forward branches start short, and a branch is made long when the
+previous pass's addresses put its target out of reach; it then stays
+long in the later passes. Making one branch long moves the code after
+it, which can put another branch out of reach, so the assembler goes on
+making passes until no label moves. A long branch is never made short
+again, so the passes come to an end, though a branch can be left long
+where, in the end, the short one would have reached. So is one whose
+target is still undefined after the second pass: an `EQU` of a symbol
+defined by another `EQU` later in the source (an `EQU` of a later label
+is found in time). The `short branch would do` warning is only for
+`JMP` and `JSR` written as such.
 
 ## The HD6301 {#hd6301}
 
@@ -627,7 +699,7 @@ common messages:
 | `undefined label` | A symbol is used but never defined or imported |
 | `redefined label` | The same label is defined twice |
 | `illegal address mode` | The instruction has no such addressing mode, such as `staa #1` or `clr <$80` |
-| `address out of bounds` | Branch target too far away, indexed offset outside 0–255, or a `<` address that doesn't fit in a byte |
+| `address out of bounds` | Branch target too far away (see [Long branches](#long-branches)), indexed offset outside 0–255, or a `<` address that doesn't fit in a byte |
 | `data out of bounds` | Value too large for a byte |
 | `junk after operands` | Extra text after the operands; comments must start with `;` |
 | `register used as identifier` | `A`, `B`, `D` or `X` used as a label |
@@ -1799,7 +1871,9 @@ each addressing mode. It was produced by assembling every instruction
 with `as01` (the HD6301's own, marked *(HD6301)*, with `-c 6301`).
 
 INH = inherent, IMM = immediate, DIR = direct, IDX = indexed,
-EXT = extended, REL = relative.
+EXT = extended, REL = relative. The long branches (`LBRA`, `LBSR`,
+`LBcc`; Section \ref{long-branches}) aren't in the table: each is
+assembled as these instructions.
 
 Instruction lengths: inherent 1 byte; direct, indexed and relative
 2 bytes; extended 3 bytes; immediate 2 bytes, or 3 for `ADDD`, `CPX`,
