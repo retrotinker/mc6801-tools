@@ -1,6 +1,7 @@
-/* m6801ops.c - the MC6801 instruction set: each opcode's mnemonic and
-   addressing mode, for objdump01's disassembler and the tests' simulator
-   (the regression tests check the table against as01) */
+/* m6801ops.c - the MC6801 instruction set (and the HD6301's additions):
+   each opcode's mnemonic and addressing mode, for objdump01's
+   disassembler and the tests' simulator (the regression tests check the
+   table against as01) */
 
 #include "m6801ops.h"
 
@@ -10,6 +11,12 @@ static void setop(int code, const char *name, enum m6801_mode mode)
 {
 	m6801_ops[code].name = name;
 	m6801_ops[code].mode = mode;
+}
+
+static void sethd(int code, const char *name, enum m6801_mode mode)
+{
+	setop(code, name, mode);
+	m6801_ops[code].hd6301 = 1;
 }
 
 void m6801_init_ops(void)
@@ -55,6 +62,9 @@ void m6801_init_ops(void)
 		"EORB", "ADCB", "ORAB", "ADDB", "LDD", "STD", "LDX", "STX",
 	};
 	static const enum m6801_mode modes[4] = { M_IMM, M_DIR, M_IDX, M_EXT };
+	/* the HD6301's mask and memory instructions, in $6x and $7x */
+	static const int bitops[4] = { 0x1, 0x2, 0x5, 0xB };
+	static const char *bitnames[4] = { "AIM", "OIM", "EIM", "TIM" };
 	int i, m;
 
 	for (i = 0; i < 0x40; i++)
@@ -85,6 +95,22 @@ void m6801_init_ops(void)
 	m6801_ops[0xC7].mode = m6801_ops[0xCD].mode =
 	    m6801_ops[0xCF].mode = M_ILL;
 	setop(0x8D, "BSR", M_REL);
+
+	/* the HD6301's, in opcodes the MC6801 doesn't use */
+	sethd(0x18, "XGDX", M_INH);
+	sethd(0x1A, "SLP", M_INH);
+	for (i = 0; i < 4; i++) {
+		sethd(0x60 + bitops[i], bitnames[i], M_BITIDX);
+		sethd(0x70 + bitops[i], bitnames[i], M_BITDIR);
+	}
+}
+
+const struct m6801_op *m6801_op(unsigned code, int hd6301)
+{
+	static const struct m6801_op illegal = { 0, M_ILL, 0 };
+	const struct m6801_op *op = &m6801_ops[code & 0xFF];
+
+	return op->hd6301 && !hd6301 ? &illegal : op;
 }
 
 unsigned m6801_oplength(enum m6801_mode mode)
@@ -94,6 +120,8 @@ unsigned m6801_oplength(enum m6801_mode mode)
 		return 1;
 	case M_IMM16:
 	case M_EXT:
+	case M_BITDIR:
+	case M_BITIDX:
 		return 3;
 	default:
 		return 2;
