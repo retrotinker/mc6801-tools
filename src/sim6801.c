@@ -56,7 +56,7 @@ static int hd6301;			/* -c 6301: the HD6301's instructions */
 static const char *progname = "sim6801";
 static int rc_usage = 1;		/* usage and load errors: 2 with --io */
 
-static void fatal(const char *msg, const char *arg)
+static _Noreturn void fatal(const char *msg, const char *arg)
 {
 	fflush(stdout);
 	fprintf(stderr, "%s: %s%s%s\n", progname, msg, arg ? ": " : "",
@@ -1244,7 +1244,7 @@ static void usage(FILE *f)
 		"  --version     print the version\n", progname);
 }
 
-static void bad_usage(void)
+static _Noreturn void bad_usage(void)
 {
 	usage(stderr);
 	exit(rc_usage);
