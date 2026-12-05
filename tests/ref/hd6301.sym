@@ -1,0 +1,6 @@
+0 0004 ---A- FIELD
+0 0000 --IR- ext
+0 0040 ---A- fwd
+0 0000 EN-R- hdstart
+0 0024 ---R- later
+5 0000 ---R- zp

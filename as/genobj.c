@@ -157,7 +157,7 @@ PUBLIC void genobj(void)
 			}
 			putabs(opcode);
 			if (remaining != 0) {
-				if (postb != 0) {
+				if (postb != 0 || haspostb) {
 					putabs(postb);
 					--remaining;
 				}
@@ -403,10 +403,11 @@ PUBLIC void objheader(void)
 
 	putobjword(strsiz);
 
-	/* class and revision */
+	/* class, and revision: the processor (CPU_6801, 0, as in objects
+	   from before -c, or CPU_6301) */
 
 	putobj1(0);
-	putobj1(0);
+	putobj1(cpu);
 
 	/* segment max sizes (constant) */
 

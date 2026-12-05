@@ -127,7 +127,7 @@ PUBLIC void genbin(void)
 			}
 			putbin(opcode);
 			if (remaining != 0x0) {
-				if (postb != 0x0) {
+				if (postb != 0x0 || haspostb) {
 					putbin(postb);
 					--remaining;
 				}

@@ -7,7 +7,9 @@
 
 `as01` writes object files in the Introl linkable binary format,
 described in the *Introl Linker and Loader Reference Manual*. They
-start with the two bytes `S1` (`$53 $31`).
+start with the two bytes `S1` (`$53 $31`). Each module's header has a
+class byte, which `as01` writes as 0, and a revision byte, which gives
+the processor: 0 for the MC6801, 2 for the HD6301 (`as01 -c 6301`).
 
 ## Executables
 
@@ -18,7 +20,7 @@ The file starts with a 32-byte header:
 |-------:|-----:|:------|:---------|
 | 0 | 2 | magic | `$01 $03` |
 | 2 | 1 | flags | `$10` executable; `$20` separate instruction and data (`-i`) |
-| 3 | 1 | cpu | `$1F` (MC6801) |
+| 3 | 1 | cpu | `$1F` (MC6801), or `$27` (HD6301) if a linked module is for the HD6301 |
 | 4 | 1 | header length | `$20` (32) |
 | 5 | 1 | unused | 0 |
 | 6 | 2 | version | 0 |

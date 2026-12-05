@@ -63,6 +63,8 @@ void exec_header_adjust(struct exec *header)
 #define A_SPARC	 0x17	/* Sun SPARC */
 #define A_M6809	 0x1B	/* motorola m6809 */
 #define A_M6801	 0x1F	/* motorola m6801 */
+				/* 0x23 is reserved for the motorola m6800 */
+#define A_HD6301 0x27	/* hitachi hd6301 (an m6801 with more opcodes) */
 
 #define A_BLR(cputype)	((cputype&0x01)!=0) /* TRUE if bytes left-to-right */
 #define A_WLR(cputype)	((cputype&0x02)!=0) /* TRUE if words left-to-right */

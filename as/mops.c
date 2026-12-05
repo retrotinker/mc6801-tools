@@ -210,6 +210,63 @@ PUBLIC void malter(void)
 	doaltind();
 }
 
+/* HD6301 bit operations (AIM, OIM, EIM, TIM): #mask,addr in page zero
+   or #mask,offset,X; three bytes, the mask in the postbyte */
+
+PUBLIC void mbitop(void)
+{
+	opcode_t mask;
+	bool_t byteflag;	/* direct forced by '<' */
+
+	mcount += 0x3;
+	haspostb = TRUE;	/* a mask of 0 is written too */
+	if (sym != IMMEDIATE)
+		error(ILLMOD);	/* (then taken as the mask) */
+	else
+		getsym();
+	expres();		/* the mask: an absolute byte */
+	chkabs();
+	checkdatabounds();
+	mask = (opcode_t) lastexp.offset;
+	getcomma();
+	if (sym == COMMA) {	/* ",X": offset 0 */
+		getsym();
+		lastexp.offset = 0;
+		lastexp.data = 0;
+		indreg(MAXINDREG);
+	} else {
+		byteflag = FALSE;
+		if (sym == LESSTHAN) {
+			byteflag = TRUE;
+			getsym();
+		} else if (sym == GREATERTHAN) {
+			error(ILLMOD);	/* no extended addressing */
+			getsym();
+		}
+		expres();
+		if (sym == COMMA) {	/* indexed: offset 0-255 */
+			getsym();
+			if (indreg(MAXINDREG) != NOREG
+			    && !is8bitadr(lastexp.offset))
+				error(ILLMOD);
+		} else {
+			/* direct, the only other mode: an absolute address
+			   in page zero, a page-zero (DPAGE) label, an import
+			   or any address forced by '<' (ld01 checks the
+			   relocated ones) */
+			opcode |= 0x10;
+			if (pass2 && !(lastexp.data & (IMPBIT | UNDBIT))) {
+				if (lastexp.data & RELBIT && !byteflag
+				    && !dpagerel())
+					error(PAGE0REQ);
+				else if (!is8bitadr(lastexp.offset))
+					error(ABOUNDS);
+			}
+		}
+	}
+	postb = mask;
+}
+
 /* immediate ops */
 
 PUBLIC void mimmed(void)

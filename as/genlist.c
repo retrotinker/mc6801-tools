@@ -224,7 +224,7 @@ PRIVATE void listcode(void)
 		}
 		build_1hex_number(opcode, listptr->opcode);
 		--count;
-		if (postb != 0) {
+		if (postb != 0 || haspostb) {
 			--count;
 			build_1hex_number(postb,
 					  count == 0 ? listptr->displ1 :

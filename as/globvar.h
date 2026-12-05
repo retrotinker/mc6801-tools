@@ -7,6 +7,12 @@ EXTERN bool_t binaryg;		/* global binary code flag */
 EXTERN offset_t binmbuf;	/* offset in binary code buffer for memory */
 EXTERN bool_t binmbuf_set;	/* set to 1 when binmbuf set by org */
 
+EXTERN unsigned char cpu;	/* processor: CPU_6801 or CPU_6301 */
+EXTERN unsigned char cpu_option;	/* the processor -c chose */
+EXTERN bool_t cpu_given;	/* -c was given */
+EXTERN bool_t cpu_chosen;	/* -c or a CPU directive chose cpu */
+EXTERN bool_t instr_seen;	/* an instruction came before, in this pass */
+
 EXTERN unsigned char dirpag;	/* direct page */
 EXTERN unsigned dpagemask;	/* location counters declared by DPAGE */
 
@@ -83,6 +89,7 @@ EXTERN opsize_t mnsize;		/* 1 if forced byte operand size, else 0 */
 EXTERN opcode_t page;
 EXTERN opcode_t opcode;
 EXTERN opcode_t postb;		/* postbyte, 0 if none */
+EXTERN bool_t haspostb;		/* postb is written even if 0 (a mask) */
 EXTERN unsigned char pcrflag;	/* OBJ_RMASK set if addressing is PC-relative */
 EXTERN int last_pass;		/* Pass number of last pass */
 EXTERN int dirty_pass;		/* Set if this pass had a label movement */
@@ -93,12 +100,4 @@ EXTERN int textseg;		/* Text segment id */
 /* miscellaneous */
 
 extern char hexdigit[];
-
-/* cpuid functions */
-
-#ifndef setcpu
-#define needcpu(x)
-#define setcpu(x)
-#define cpuwarn()
-#endif
 

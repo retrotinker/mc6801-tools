@@ -1,0 +1,3 @@
+ld01: hd6301.o: LOC5 ($e026) is not in page zero ($00-$ff), at $e007
+ld01: hd6301.o: LOC5+$0001 ($e027) is not in page zero ($00-$ff), at $e00a
+ld01: hd6301.o: LOC5 ($e026) is not in page zero ($00-$ff), at $e010

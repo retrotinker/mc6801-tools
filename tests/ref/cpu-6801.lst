@@ -1,0 +1,13 @@
+00001                   ; cpu.s - a CPU directive at the top chooses the HD6301 without -c
+00002                   ; (and with -c 6301 too); with -c 6801 it is an error
+00003                   	CPU	6303
+*****                                   ^a different processor is already chosen
+00004                   	CPU	6301		; the same processor again
+*****                                   ^a different processor is already chosen
+00005 0000   18         	xgdx
+*****                           ^not an MC6801 instruction (use -c 6301)
+
+Symbols:
+
+00003 errors
+00000 warnings

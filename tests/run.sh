@@ -303,6 +303,72 @@ echo $? > warn-on.rc
 echo $? > warn-off.rc
 rm -f warn-on.o warn-off.o
 
+# the HD6301 (tests/hd6301): its instructions in every form, assembled
+# with -c 6301 (the object's revision byte, 2, marks the processor), and
+# without it (each an error); the CPU directive alone, with -c agreeing
+# and disagreeing, after an instruction and disagreeing with another;
+# and the mask and address checks
+# as6301 NAME SOURCE OPTION...: messages and exit status, and the object,
+# listing and symbol file if they are written
+as6301() {
+	name=$1
+	src=$tests/hd6301/$2
+	shift 2
+	"$AS" "$@" -o "$name.o" -l "$name.lst" -s "$name.sym" "$src" \
+		> "$name.as.out" 2>&1
+	echo $? > "$name.as.rc"
+}
+as6301 hd6301		hd6301.s -c 6301
+as6301 hd6301-6801	hd6301.s
+as6301 hddef		hddef.s
+as6301 hddef-6301	hddef.s -c 6301
+as6301 cpu		cpu.s
+as6301 cpu-6301		cpu.s -c 6301
+as6301 cpu-6801		cpu.s -c 6801
+as6301 cpulate		cpulate.s
+as6301 cpudiff		cpudiff.s
+as6301 bitrange		bitrange.s -c 6301
+as6301 hdfcb		hdfcb.s
+"$AS" -c 6800 "$tests"/hd6301/cpu.s > cpu-6800.as.out 2>&1
+echo $? > cpu-6800.as.rc
+# the revision byte (the 17th) of each object
+for f in hd6301 hddef hddef-6301 cpu cpu-6301 hdfcb; do
+	echo "$f.o: $(od -An -j16 -N1 -tu1 $f.o | tr -d ' ')"
+done > revision.result
+
+# ld01 marks the executable A_HD6301 (0x27) if any linked module is for
+# the HD6301, else A_M6801 (0x1F) as before; a module with a revision
+# byte it doesn't know (5, here) is an error naming the module, even in
+# a library, if it is linked; objdump01 shows the processor of each, and -d decodes the
+# HD6301's instructions only in an HD6301 module or executable
+link hd-only	-m -M -S hd6301.ld hd6301.o hddef-6301.o
+link hd-mixed	-m -M -S hd6301.ld hd6301.o hddef.o
+link hd-m6801	-T 0x1000 hdfcb.o hddef.o
+# (with counter 5 after the code, not in page zero: the direct
+# addresses are errors)
+link hd-far	-T 0xE000 hd6301.o hddef.o
+cp hddef.o hdbad.o
+printf '\005' | dd of=hdbad.o bs=1 seek=16 conv=notrunc 2> /dev/null
+link hd-bad	-S hd6301.ld hd6301.o hdbad.o
+"$AR" rc libhdbad.a hdbad.o 2>> ar.err
+link hd-badlib	-S hd6301.ld hd6301.o -L. -lhdbad
+# (a member that isn't linked doesn't matter)
+link hd-unused	-S hd6301.ld hd6301.o hddef-6301.o -L. -lhdbad
+rm -f libhdbad.a
+for f in hd-only hd-mixed hd-m6801 hd-unused; do
+	echo "$f.out: $("$OD" $f.out | grep '^CPU')"
+done > hd-cpu.result
+for f in hd6301 hddef hdbad; do
+	"$OD" $f.o | grep '^CPU'
+done > hd-objcpu.result
+for f in hd6301 hdfcb; do
+	"$OD" -d $f.o | sed -n '/^DISASSEMBLY/,$p' > $f.dis
+done
+for f in hd-only hd-m6801; do
+	"$OD" -d $f.out | sed -n '/^DISASSEMBLY/,$p' > $f.dis
+done
+rm -f hdbad.o
+
 # relocatable output: an archive, compared by its contents since the
 # member headers contain file dates
 "$LD" -r -o rel.a segs.o helper.o > rel.err 2>&1
@@ -378,22 +444,34 @@ rm -rf ocsub bad.out
 
 # its instruction decoding must match the assembler's: every instruction
 # in every addressing mode, at the addresses in as01's listing (the
-# result is the differences, so it should be empty, and the count)
-"$AS" -w- -b allops.bin -l allops.lst "$tests"/sim/allops.s > /dev/null 2>&1
-awk -F'\t' '/^[0-9][0-9][0-9][0-9][0-9] [0-9A-F][0-9A-F][0-9A-F][0-9A-F] / {
-	split($1, f, " "); print f[2], f[3], toupper($2) }' allops.lst > allops.as
-"$SIM" -L -a 0 allops.bin | awk '{ print $1, $2, $3 }' > allops.sim
-diff allops.as allops.sim > sim-allops.diff
-wc -l < allops.as | tr -d ' ' > sim-allops.count
-# objdump01 -d uses the same table, on an object file: it must agree too
-"$AS" -w- -o allops.o "$tests"/sim/allops.s > /dev/null 2>&1
-"$OD" -d allops.o | sed -n '/^DISASSEMBLY/,$p' | awk '
-	/^[0-9a-f][0-9a-f][0-9a-f][0-9a-f]  / {
-		m = substr($0, 26, 6); sub(/ +$/, "", m)
-		print toupper(substr($0, 1, 4)), toupper(substr($0, 7, 2)), toupper(m) }' \
-	> allops.od
-diff allops.as allops.od > od-allops.diff
-rm -f allops.bin allops.lst allops.as allops.sim allops.o allops.od
+# result is the differences, so it should be empty, and the count); for
+# the MC6801 (allops.s), and the HD6301's own (allops6301.s, with -c 6301
+# for as01 and the simulator: objdump01 takes the processor from the
+# object)
+# allops NAME OPTION...
+allops() {
+	n=$1
+	shift
+	"$AS" -w- "$@" -b $n.bin -l $n.lst "$tests"/sim/$n.s > /dev/null 2>&1
+	awk -F'\t' '/^[0-9][0-9][0-9][0-9][0-9] [0-9A-F][0-9A-F][0-9A-F][0-9A-F] / {
+		split($1, f, " "); print f[2], substr(f[3], 1, 2), toupper($2) }' \
+		$n.lst > $n.as
+	"$SIM" "$@" -L -a 0 $n.bin | awk '{ print $1, $2, $3 }' > $n.sim
+	diff $n.as $n.sim > sim-$n.diff
+	wc -l < $n.as | tr -d ' ' > sim-$n.count
+	# objdump01 -d uses the same table, on an object file: it must
+	# agree too
+	"$AS" -w- "$@" -o $n.o "$tests"/sim/$n.s > /dev/null 2>&1
+	"$OD" -d $n.o | sed -n '/^DISASSEMBLY/,$p' | awk '
+		/^[0-9a-f][0-9a-f][0-9a-f][0-9a-f]  / {
+			m = substr($0, 26, 6); sub(/ +$/, "", m)
+			print toupper(substr($0, 1, 4)), toupper(substr($0, 7, 2)), toupper(m) }' \
+		> $n.od
+	diff $n.as $n.od > od-$n.diff
+	rm -f $n.bin $n.lst $n.as $n.sim $n.o $n.od
+}
+allops allops
+allops allops6301 -c 6301
 
 # instructions and their condition codes, worked out from the data sheet
 # (the sources' "expect" comments)
@@ -404,6 +482,12 @@ for t in arith branch stack; do
 	echo $? > sim-$t.rc
 	rm -f $t.bin
 done
+# the HD6301's instructions, on the simulator's HD6301
+"$AS" -w- -c 6301 -b hd6301.bin "$tests"/sim/hd6301.s > /dev/null 2>&1
+"$SIM" -c 6301 -a 0x1000 -e 0x1000 -d 0x0080-0x00B7 hd6301.bin \
+	> sim-hd6301.run 2>&1
+echo $? > sim-hd6301.rc
+rm -f hd6301.bin
 
 # the demo, called like the MC-10's EXEC, printing through the ROM's
 # output routine (its address is at $FFDE): ONE, TWO and THREE, and a
@@ -484,10 +568,16 @@ same() {	# NAME FILE1 FILE2
 rm -f run.tmp dec.srec castest.out castest.srec castest.cas castest.wav \
 	rom-srec.list
 
-# an illegal opcode ($02, after a NOP) is an error
+# an illegal opcode ($02, after a NOP) is an error; so is the HD6301's
+# XGDX ($18) unless -c 6301 selects it
 printf '\001\002' > illegal.bin
 "$SIM" -a 0 -e 0 illegal.bin > sim-illegal.run 2>&1
 echo $? > sim-illegal.rc
+printf '\001\030\001\076' > illegal.bin
+"$SIM" -a 0 -e 0 illegal.bin > sim-illegal6301.run 2>&1
+echo $? > sim-illegal6301.rc
+"$SIM" -c 6301 -a 0 -e 0 illegal.bin > sim-legal6301.run 2>&1
+echo $? > sim-legal6301.rc
 rm -f illegal.bin
 
 # the library also has file dates in its member headers: keep only the

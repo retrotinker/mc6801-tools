@@ -1,0 +1,36 @@
+00001                   ; hd6301.s - the HD6301's own instructions, in every form as01 takes
+00002                   ;
+00003                   ; Assembled with -c 6301 (the object's revision byte is 2), and without
+00004                   ; it, when each instruction is an error.  The comments give the bytes.
+00005                   	DPAGE	5
+00006 0000              	LOC	5
+00007 0000        0002  zp	RMB	2		; a page-zero variable (hd6301.ld: $80)
+00008 0000              	LOC	0
+00009                   	IMPORT	ext		; another module's page-zero address
+00010                   	EXPORT	hdstart
+00011                   	ENTRY	hdstart
+00012             0004  FIELD	EQU	4
+00013 0000   18         hdstart	xgdx			; 18
+00014 0001   1A         	slp			; 1A
+00015 0002   71FE   20  	aim	#$FE,$20	; 71 FE 20: direct, an absolute address
+00016 0005   7201   00> 	oim	#$01,zp		; 72 01 zp: direct, a DPAGE label
+00017 0008   7580   01> 	eim	#$80,zp+1	; 75 80 zp+1
+00018 000B   7B0F   00> 	tim	#$0F,ext	; 7B 0F ext: direct, an import
+00019 000E   717F   00> 	aim	#$7F,<zp	; 71 7F zp: direct, forced
+00020 0011   61FE   04  	aim	#$FE,4,x	; 61 FE 04: indexed
+00021 0014   6200   00  	oim	#0,,x		; 62 00 00: indexed, offset 0; a mask of 0
+00022 0017   6555   04  	eim	#$55,FIELD,x	; 65 55 04: an EQU offset
+00023 001A   6BFF   FF  	tim	#-1,255,x	; 6B FF FF: the largest offset; -1 is $FF
+00024 001D   7B01   40  	tim	#1,fwd		; 7B 01 40: a forward reference
+00025 0020   A6     00  	ldaa	,x		; A6 00: the MC6801's instructions are the same
+00026 0022   20     FE  	bra	*
+00027 0024          00  later	fcb	0
+00028             0040  fwd	EQU	$40
+
+Symbols:
+FIELD                       0 0004 A   ext                         0 0000 R I 
+fwd                         0 0040 A   hdstart                     0 0000 R N 
+later                       0 0024 R   zp                          5 0000 R   
+
+00000 errors
+00000 warnings
