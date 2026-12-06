@@ -11,8 +11,8 @@ Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
 BuildRequires:  gcc
 BuildRequires:  make
-# the regression tests (%%check) run programs on it
-BuildRequires:  sim6801 >= 1.0.0
+# the regression tests (%%check) run programs on it (1.1.0: -c 6800)
+BuildRequires:  sim6801 >= 1.1.0
 
 %description
 Unix-style development tools for the Motorola MC6801 and MC6803
