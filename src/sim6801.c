@@ -1,8 +1,9 @@
 /*
  * sim6801 - a headless MC6801 simulator for tests (and, with -c 6301, an
- * HD6301 one).  It was the regression tests' simulator in mc6801-tools,
- * split out of it with its history; m6801ops.c/.h are a copy of
- * mc6801-tools' ld/m6801ops.c/.h, kept in step with it.
+ * HD6301 one, with -c 6800 an MC6800 one).  It was the regression tests'
+ * simulator in mc6801-tools, split out of it with its history;
+ * m6801ops.c/.h are a copy of mc6801-tools' ld/m6801ops.c/.h, kept in
+ * step with it.
  *
  * Loads programs (Motorola S-records, Intel hex, or raw binaries at -a;
  * several files, each loaded over the ones before), runs them from the
@@ -13,7 +14,10 @@
  * Memory is a flat 64 KB of RAM, initially zero, from --rom ADDR up
  * read-only.  The MC6801's internal registers ($00-$1F) are ordinary
  * memory.  The HD6301's own instructions (XGDX, SLP, AIM, OIM, EIM, TIM)
- * are illegal opcodes unless -c 6301 selects that processor.
+ * are illegal opcodes unless -c 6301 selects that processor; with -c 6800
+ * (the MC6800, MC6802 and MC6808) so are the MC6801's additions (LDD, STD,
+ * ADDD, SUBD, ASLD, LSRD, MUL, ABX, PSHX, PULX, BRN and JSR direct), and
+ * CPX sets the flags as the MC6800 does.
  *
  * Interrupts come only from the I/O block (--io): IRQ and NMI lines the
  * program asserts itself, or its timer.  Execution stops normally (exit
@@ -51,7 +55,9 @@
 static unsigned char mem[0x10000];
 static int loaded[0x10000];		/* for -L: which bytes were loaded */
 static unsigned a, b, x, sp, pc, cc;
-static int hd6301;			/* -c 6301: the HD6301's instructions */
+/* the processor (-c): the MC6800 lacks the MC6801's added instructions
+   and sets CPX's flags its own way; the HD6301 adds its own instructions */
+static enum cpu { CPU_6800, CPU_6801, CPU_6301 } cpu = CPU_6801;
 
 static const char *progname = "sim6801";
 static int rc_usage = 1;		/* usage and load errors: 2 with --io */
@@ -343,6 +349,19 @@ static unsigned sub16(unsigned m, unsigned n)
 	return r & 0xFFFF;
 }
 
+/* the MC6800's CPX: the high bytes are compared, then the low bytes, so
+   Z is that of the whole 16-bit compare, but N and V are those of the
+   high bytes' subtraction alone, and C isn't changed (the MC6800 data
+   sheet's Table 3 and its notes 1 and 2) */
+static void cpx6800(unsigned m)
+{
+	unsigned xh = x >> 8, mh = m >> 8, r = (xh - mh) & 0xFF;
+
+	flag(CC_N, r & 0x80);
+	flag(CC_V, (xh ^ mh) & (xh ^ r) & 0x80);
+	flag(CC_Z, x == m);
+}
+
 /* NEG..CLR ($40-$7F) on the value m; returns the result */
 static unsigned rmw(unsigned op, unsigned m)
 {
@@ -539,6 +558,45 @@ static const unsigned char cycles6301[256] = {
 /* F */	 4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
 };
 
+/* the MC6800's (and MC6802's and MC6808's), from Motorola's MC6800 data
+   sheet (https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/Motorola/CPUs/MC6800.pdf,
+   Tables 2-5, and the cycle-by-cycle Tables 6-11), every entry checked
+   against them.  0 also marks the opcodes the MC6801 added: on the
+   MC6800 they are illegal (cpu_op()).  Its 197 opcodes are the MC6801's
+   too, many of them slower on the MC6800 (branches 4 cycles, indexed
+   modes 5 to 8), CPX faster. */
+static const unsigned char cycles6800[256] = {
+/*	 0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F */
+/* 0 */	 0, 2, 0, 0, 0, 0, 2, 2, 4, 4, 2, 2, 2, 2, 2, 2,
+/* 1 */	 2, 2, 0, 0, 0, 0, 2, 2, 0, 2, 0, 2, 0, 0, 0, 0,
+/* 2 */	 4, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+/* 3 */	 4, 4, 4, 4, 4, 4, 4, 4, 0, 5, 0,10, 0, 0, 9,12,
+/* 4 */	 2, 0, 0, 2, 2, 0, 2, 2, 2, 2, 2, 0, 2, 2, 0, 2,
+/* 5 */	 2, 0, 0, 2, 2, 0, 2, 2, 2, 2, 2, 0, 2, 2, 0, 2,
+/* 6 */	 7, 0, 0, 7, 7, 0, 7, 7, 7, 7, 7, 0, 7, 7, 4, 7,
+/* 7 */	 6, 0, 0, 6, 6, 0, 6, 6, 6, 6, 6, 0, 6, 6, 3, 6,
+/* 8 */	 2, 2, 2, 0, 2, 2, 2, 0, 2, 2, 2, 2, 3, 8, 3, 0,
+/* 9 */	 3, 3, 3, 0, 3, 3, 3, 4, 3, 3, 3, 3, 4, 0, 4, 5,
+/* A */	 5, 5, 5, 0, 5, 5, 5, 6, 5, 5, 5, 5, 6, 8, 6, 7,
+/* B */	 4, 4, 4, 0, 4, 4, 4, 5, 4, 4, 4, 4, 5, 9, 5, 6,
+/* C */	 2, 2, 2, 0, 2, 2, 2, 0, 2, 2, 2, 2, 0, 0, 3, 0,
+/* D */	 3, 3, 3, 0, 3, 3, 3, 4, 3, 3, 3, 3, 0, 0, 4, 5,
+/* E */	 5, 5, 5, 0, 5, 5, 5, 6, 5, 5, 5, 5, 0, 0, 6, 7,
+/* F */	 4, 4, 4, 0, 4, 4, 4, 5, 4, 4, 4, 4, 0, 0, 5, 6,
+};
+
+/* the instruction for opcode code on the processor chosen: the shared
+   table's, but on the MC6800 an opcode it doesn't have (no cycle count:
+   the MC6801's and HD6301's additions) is illegal */
+static const struct m6801_op *cpu_op(unsigned code)
+{
+	static const struct m6801_op illegal = { 0, M_ILL, 0 };
+
+	if (cpu == CPU_6800 && !cycles6800[code & 0xFF])
+		return &illegal;
+	return m6801_op(code, cpu == CPU_6301);
+}
+
 /* an interrupt's response: stacking the state and fetching the vector;
    out of WAI, which stacked it already, only the vector */
 #define CYC_INTERRUPT	12
@@ -661,7 +719,7 @@ static enum stop step(void)
 	}
 
 	op = mem[pc];
-	o = m6801_op(op, hd6301);
+	o = cpu_op(op);
 	mode = o->mode;
 	if (trace) {
 		char arg[16];
@@ -674,7 +732,8 @@ static enum stop step(void)
 	}
 	if (mode == M_ILL)
 		return ILLEGAL;
-	cur_cyc = (hd6301 ? cycles6301 : cycles6801)[op];
+	cur_cyc = (cpu == CPU_6800 ? cycles6800
+		   : cpu == CPU_6301 ? cycles6301 : cycles6801)[op];
 	pc = (pc + 1) & 0xFFFF;
 
 	switch (mode) {
@@ -981,7 +1040,9 @@ static enum stop step(void)
 				d = logic16(m);
 				a = d >> 8;
 				b = d & 0xFF;
-			} else
+			} else if (cpu == CPU_6800)
+				cpx6800(m);
+			else
 				sub16(x, m);
 			break;
 		case 0xD:	/* BSR, JSR, STD */
@@ -1162,7 +1223,7 @@ static void list(void)
 			addr++;
 			continue;
 		}
-		o = m6801_op(mem[addr], hd6301);
+		o = cpu_op(mem[addr]);
 		printf("%04X  %02X  %s\n", addr, mem[addr],
 		       o->mode == M_ILL ? "???" : o->name);
 		addr += o->mode == M_ILL ? 1 : m6801_oplength(o->mode);
@@ -1219,8 +1280,8 @@ static void usage(FILE *f)
 		"usage: %s [options] file...\n"
 		"  -a addr       load the next file as a raw binary at addr (default:\n"
 		"                S-records or Intel hex)\n"
-		"  -c cpu        the processor: 6801 or 6803 (the default), or 6301 or\n"
-		"                6303 (the HD6301)\n"
+		"  -c cpu        the processor: 6801 or 6803 (the default), 6301 or\n"
+		"                6303 (the HD6301), or 6800, 6802 or 6808 (the MC6800)\n"
 		"  -e, --entry addr\n"
 		"                start at addr (default: the last start address a file\n"
 		"                gives, or the reset vector at $FFFE)\n"
@@ -1347,12 +1408,22 @@ int main(int argc, char **argv)
 		case 'c':
 			if (strcmp(arg, "6301") == 0
 			    || strcmp(arg, "6303") == 0)
-				hd6301 = 1;
+				cpu = CPU_6301;
 			else if (strcmp(arg, "6801") == 0
 				 || strcmp(arg, "6803") == 0)
-				hd6301 = 0;
-			else
-				fatal("unknown processor", arg);
+				cpu = CPU_6801;
+			else if (strcmp(arg, "6800") == 0
+				 || strcmp(arg, "6802") == 0
+				 || strcmp(arg, "6808") == 0)
+				cpu = CPU_6800;
+			else {
+				char msg[100];
+
+				snprintf(msg, sizeof msg, "unknown processor %.20s "
+					 "(use 6800, 6802, 6808, 6801, 6803, 6301 "
+					 "or 6303)", arg);
+				fatal(msg, 0);
+			}
 			break;
 		case 'e':
 			start = number(arg, 0xFFFF);

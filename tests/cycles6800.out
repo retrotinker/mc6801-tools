@@ -1,0 +1,11 @@
+nothing: 0
+accumulator: 45
+index register: 62
+stack pointer: 65
+read-modify-write: 45
+branches, jumps, calls: 71
+swi and rti: 22
+irq response: 36
+nmi response: 29
+wai and the cycle timer: 147
+rc=0

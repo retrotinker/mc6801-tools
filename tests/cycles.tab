@@ -6,268 +6,271 @@
 # (https://datasheets.chipdb.org/Motorola/mc6801_3.pdf),
 # the HD6301 column from Hitachi's HD6301V1 data sheet, Table 13
 # (https://datasheets.chipdb.org/Hitachi/6301/HD6301V1.pdf; the
-# HD6303R has the same CPU core).  Every entry has been checked against
-# them (the HD6301V1 table leaves NEGA/NEGB out of its one-cycle list).  "-"
-# means the MC6801 has no such instruction.  The modes are those of
-# m6801ops.h (inh, imm, imm16, dir, idx, ext, rel, bitdir, bitidx).
+# HD6303R has the same CPU core), the MC6800 column from Motorola's
+# MC6800 data sheet, Tables 2-5, with the cycle-by-cycle Tables 6-11
+# (https://deramp.com/downloads/mfe_archive/050-Component%20Specifications/Motorola/CPUs/MC6800.pdf).
+# Every entry has been checked against them (the HD6301V1 table leaves
+# NEGA/NEGB out of its one-cycle list).  "-" means the processor has no
+# such instruction.  The modes are those of m6801ops.h (inh, imm, imm16,
+# dir, idx, ext, rel, bitdir, bitidx).
 #
 # WAI and SLP wait for an interrupt: their counts here are the cycles
-# before they wait; tests/cycles.s and cycles6301.s measure them with
-# the I/O block's cycle counter, with the wake-up.  Branches take the
-# same number of cycles whether or not they are taken.
+# before they wait; tests/cycles.s, cycles6301.s and cycles6800.s measure
+# them with the I/O block's cycle counter, with the wake-up.  Branches
+# take the same number of cycles whether or not they are taken.
 #
-# op  name  mode    6801 6301
+# op  name  mode    6801 6301 6800
 
 # accumulator and memory: 8-bit operands
-80 SUBA imm     2 2
-90 SUBA dir     3 3
-A0 SUBA idx     4 4
-B0 SUBA ext     4 4
-C0 SUBB imm     2 2
-D0 SUBB dir     3 3
-E0 SUBB idx     4 4
-F0 SUBB ext     4 4
-81 CMPA imm     2 2
-91 CMPA dir     3 3
-A1 CMPA idx     4 4
-B1 CMPA ext     4 4
-C1 CMPB imm     2 2
-D1 CMPB dir     3 3
-E1 CMPB idx     4 4
-F1 CMPB ext     4 4
-82 SBCA imm     2 2
-92 SBCA dir     3 3
-A2 SBCA idx     4 4
-B2 SBCA ext     4 4
-C2 SBCB imm     2 2
-D2 SBCB dir     3 3
-E2 SBCB idx     4 4
-F2 SBCB ext     4 4
-84 ANDA imm     2 2
-94 ANDA dir     3 3
-A4 ANDA idx     4 4
-B4 ANDA ext     4 4
-C4 ANDB imm     2 2
-D4 ANDB dir     3 3
-E4 ANDB idx     4 4
-F4 ANDB ext     4 4
-85 BITA imm     2 2
-95 BITA dir     3 3
-A5 BITA idx     4 4
-B5 BITA ext     4 4
-C5 BITB imm     2 2
-D5 BITB dir     3 3
-E5 BITB idx     4 4
-F5 BITB ext     4 4
-86 LDAA imm     2 2
-96 LDAA dir     3 3
-A6 LDAA idx     4 4
-B6 LDAA ext     4 4
-C6 LDAB imm     2 2
-D6 LDAB dir     3 3
-E6 LDAB idx     4 4
-F6 LDAB ext     4 4
-97 STAA dir     3 3
-A7 STAA idx     4 4
-B7 STAA ext     4 4
-D7 STAB dir     3 3
-E7 STAB idx     4 4
-F7 STAB ext     4 4
-88 EORA imm     2 2
-98 EORA dir     3 3
-A8 EORA idx     4 4
-B8 EORA ext     4 4
-C8 EORB imm     2 2
-D8 EORB dir     3 3
-E8 EORB idx     4 4
-F8 EORB ext     4 4
-89 ADCA imm     2 2
-99 ADCA dir     3 3
-A9 ADCA idx     4 4
-B9 ADCA ext     4 4
-C9 ADCB imm     2 2
-D9 ADCB dir     3 3
-E9 ADCB idx     4 4
-F9 ADCB ext     4 4
-8A ORAA imm     2 2
-9A ORAA dir     3 3
-AA ORAA idx     4 4
-BA ORAA ext     4 4
-CA ORAB imm     2 2
-DA ORAB dir     3 3
-EA ORAB idx     4 4
-FA ORAB ext     4 4
-8B ADDA imm     2 2
-9B ADDA dir     3 3
-AB ADDA idx     4 4
-BB ADDA ext     4 4
-CB ADDB imm     2 2
-DB ADDB dir     3 3
-EB ADDB idx     4 4
-FB ADDB ext     4 4
+80 SUBA imm     2 2 2
+90 SUBA dir     3 3 3
+A0 SUBA idx     4 4 5
+B0 SUBA ext     4 4 4
+C0 SUBB imm     2 2 2
+D0 SUBB dir     3 3 3
+E0 SUBB idx     4 4 5
+F0 SUBB ext     4 4 4
+81 CMPA imm     2 2 2
+91 CMPA dir     3 3 3
+A1 CMPA idx     4 4 5
+B1 CMPA ext     4 4 4
+C1 CMPB imm     2 2 2
+D1 CMPB dir     3 3 3
+E1 CMPB idx     4 4 5
+F1 CMPB ext     4 4 4
+82 SBCA imm     2 2 2
+92 SBCA dir     3 3 3
+A2 SBCA idx     4 4 5
+B2 SBCA ext     4 4 4
+C2 SBCB imm     2 2 2
+D2 SBCB dir     3 3 3
+E2 SBCB idx     4 4 5
+F2 SBCB ext     4 4 4
+84 ANDA imm     2 2 2
+94 ANDA dir     3 3 3
+A4 ANDA idx     4 4 5
+B4 ANDA ext     4 4 4
+C4 ANDB imm     2 2 2
+D4 ANDB dir     3 3 3
+E4 ANDB idx     4 4 5
+F4 ANDB ext     4 4 4
+85 BITA imm     2 2 2
+95 BITA dir     3 3 3
+A5 BITA idx     4 4 5
+B5 BITA ext     4 4 4
+C5 BITB imm     2 2 2
+D5 BITB dir     3 3 3
+E5 BITB idx     4 4 5
+F5 BITB ext     4 4 4
+86 LDAA imm     2 2 2
+96 LDAA dir     3 3 3
+A6 LDAA idx     4 4 5
+B6 LDAA ext     4 4 4
+C6 LDAB imm     2 2 2
+D6 LDAB dir     3 3 3
+E6 LDAB idx     4 4 5
+F6 LDAB ext     4 4 4
+97 STAA dir     3 3 4
+A7 STAA idx     4 4 6
+B7 STAA ext     4 4 5
+D7 STAB dir     3 3 4
+E7 STAB idx     4 4 6
+F7 STAB ext     4 4 5
+88 EORA imm     2 2 2
+98 EORA dir     3 3 3
+A8 EORA idx     4 4 5
+B8 EORA ext     4 4 4
+C8 EORB imm     2 2 2
+D8 EORB dir     3 3 3
+E8 EORB idx     4 4 5
+F8 EORB ext     4 4 4
+89 ADCA imm     2 2 2
+99 ADCA dir     3 3 3
+A9 ADCA idx     4 4 5
+B9 ADCA ext     4 4 4
+C9 ADCB imm     2 2 2
+D9 ADCB dir     3 3 3
+E9 ADCB idx     4 4 5
+F9 ADCB ext     4 4 4
+8A ORAA imm     2 2 2
+9A ORAA dir     3 3 3
+AA ORAA idx     4 4 5
+BA ORAA ext     4 4 4
+CA ORAB imm     2 2 2
+DA ORAB dir     3 3 3
+EA ORAB idx     4 4 5
+FA ORAB ext     4 4 4
+8B ADDA imm     2 2 2
+9B ADDA dir     3 3 3
+AB ADDA idx     4 4 5
+BB ADDA ext     4 4 4
+CB ADDB imm     2 2 2
+DB ADDB dir     3 3 3
+EB ADDB idx     4 4 5
+FB ADDB ext     4 4 4
 
 # double accumulator (D): the HD6301's arithmetic is a cycle shorter
-83 SUBD imm16   4 3
-93 SUBD dir     5 4
-A3 SUBD idx     6 5
-B3 SUBD ext     6 5
-C3 ADDD imm16   4 3
-D3 ADDD dir     5 4
-E3 ADDD idx     6 5
-F3 ADDD ext     6 5
-CC LDD  imm16   3 3
-DC LDD  dir     4 4
-EC LDD  idx     5 5
-FC LDD  ext     5 5
-DD STD  dir     4 4
-ED STD  idx     5 5
-FD STD  ext     5 5
+83 SUBD imm16   4 3 -
+93 SUBD dir     5 4 -
+A3 SUBD idx     6 5 -
+B3 SUBD ext     6 5 -
+C3 ADDD imm16   4 3 -
+D3 ADDD dir     5 4 -
+E3 ADDD idx     6 5 -
+F3 ADDD ext     6 5 -
+CC LDD  imm16   3 3 -
+DC LDD  dir     4 4 -
+EC LDD  idx     5 5 -
+FC LDD  ext     5 5 -
+DD STD  dir     4 4 -
+ED STD  idx     5 5 -
+FD STD  ext     5 5 -
 
 # index register and stack pointer
-8C CPX  imm16   4 3
-9C CPX  dir     5 4
-AC CPX  idx     6 5
-BC CPX  ext     6 5
-CE LDX  imm16   3 3
-DE LDX  dir     4 4
-EE LDX  idx     5 5
-FE LDX  ext     5 5
-DF STX  dir     4 4
-EF STX  idx     5 5
-FF STX  ext     5 5
-8E LDS  imm16   3 3
-9E LDS  dir     4 4
-AE LDS  idx     5 5
-BE LDS  ext     5 5
-9F STS  dir     4 4
-AF STS  idx     5 5
-BF STS  ext     5 5
-08 INX  inh     3 1
-09 DEX  inh     3 1
-31 INS  inh     3 1
-34 DES  inh     3 1
-30 TSX  inh     3 1
-35 TXS  inh     3 1
-3A ABX  inh     3 1
-3C PSHX inh     4 5
-38 PULX inh     5 4
-18 XGDX inh     - 2
+8C CPX  imm16   4 3 3
+9C CPX  dir     5 4 4
+AC CPX  idx     6 5 6
+BC CPX  ext     6 5 5
+CE LDX  imm16   3 3 3
+DE LDX  dir     4 4 4
+EE LDX  idx     5 5 6
+FE LDX  ext     5 5 5
+DF STX  dir     4 4 5
+EF STX  idx     5 5 7
+FF STX  ext     5 5 6
+8E LDS  imm16   3 3 3
+9E LDS  dir     4 4 4
+AE LDS  idx     5 5 6
+BE LDS  ext     5 5 5
+9F STS  dir     4 4 5
+AF STS  idx     5 5 7
+BF STS  ext     5 5 6
+08 INX  inh     3 1 4
+09 DEX  inh     3 1 4
+31 INS  inh     3 1 4
+34 DES  inh     3 1 4
+30 TSX  inh     3 1 4
+35 TXS  inh     3 1 4
+3A ABX  inh     3 1 -
+3C PSHX inh     4 5 -
+38 PULX inh     5 4 -
+18 XGDX inh     - 2 -
 
 # accumulator stack operations
-36 PSHA inh     3 4
-37 PSHB inh     3 4
-32 PULA inh     4 3
-33 PULB inh     4 3
+36 PSHA inh     3 4 4
+37 PSHB inh     3 4 4
+32 PULA inh     4 3 4
+33 PULB inh     4 3 4
 
 # read-modify-write: accumulators
-40 NEGA inh     2 1
-43 COMA inh     2 1
-44 LSRA inh     2 1
-46 RORA inh     2 1
-47 ASRA inh     2 1
-48 ASLA inh     2 1
-49 ROLA inh     2 1
-4A DECA inh     2 1
-4C INCA inh     2 1
-4D TSTA inh     2 1
-4F CLRA inh     2 1
-50 NEGB inh     2 1
-53 COMB inh     2 1
-54 LSRB inh     2 1
-56 RORB inh     2 1
-57 ASRB inh     2 1
-58 ASLB inh     2 1
-59 ROLB inh     2 1
-5A DECB inh     2 1
-5C INCB inh     2 1
-5D TSTB inh     2 1
-5F CLRB inh     2 1
+40 NEGA inh     2 1 2
+43 COMA inh     2 1 2
+44 LSRA inh     2 1 2
+46 RORA inh     2 1 2
+47 ASRA inh     2 1 2
+48 ASLA inh     2 1 2
+49 ROLA inh     2 1 2
+4A DECA inh     2 1 2
+4C INCA inh     2 1 2
+4D TSTA inh     2 1 2
+4F CLRA inh     2 1 2
+50 NEGB inh     2 1 2
+53 COMB inh     2 1 2
+54 LSRB inh     2 1 2
+56 RORB inh     2 1 2
+57 ASRB inh     2 1 2
+58 ASLB inh     2 1 2
+59 ROLB inh     2 1 2
+5A DECB inh     2 1 2
+5C INCB inh     2 1 2
+5D TSTB inh     2 1 2
+5F CLRB inh     2 1 2
 
 # read-modify-write: memory (the HD6301's TST and CLR are shorter)
-60 NEG  idx     6 6
-70 NEG  ext     6 6
-63 COM  idx     6 6
-73 COM  ext     6 6
-64 LSR  idx     6 6
-74 LSR  ext     6 6
-66 ROR  idx     6 6
-76 ROR  ext     6 6
-67 ASR  idx     6 6
-77 ASR  ext     6 6
-68 ASL  idx     6 6
-78 ASL  ext     6 6
-69 ROL  idx     6 6
-79 ROL  ext     6 6
-6A DEC  idx     6 6
-7A DEC  ext     6 6
-6C INC  idx     6 6
-7C INC  ext     6 6
-6D TST  idx     6 4
-7D TST  ext     6 4
-6F CLR  idx     6 5
-7F CLR  ext     6 5
+60 NEG  idx     6 6 7
+70 NEG  ext     6 6 6
+63 COM  idx     6 6 7
+73 COM  ext     6 6 6
+64 LSR  idx     6 6 7
+74 LSR  ext     6 6 6
+66 ROR  idx     6 6 7
+76 ROR  ext     6 6 6
+67 ASR  idx     6 6 7
+77 ASR  ext     6 6 6
+68 ASL  idx     6 6 7
+78 ASL  ext     6 6 6
+69 ROL  idx     6 6 7
+79 ROL  ext     6 6 6
+6A DEC  idx     6 6 7
+7A DEC  ext     6 6 6
+6C INC  idx     6 6 7
+7C INC  ext     6 6 6
+6D TST  idx     6 4 7
+7D TST  ext     6 4 6
+6F CLR  idx     6 5 7
+7F CLR  ext     6 5 6
 
 # the HD6301's mask instructions
-61 AIM  bitidx  - 7
-71 AIM  bitdir  - 6
-62 OIM  bitidx  - 7
-72 OIM  bitdir  - 6
-65 EIM  bitidx  - 7
-75 EIM  bitdir  - 6
-6B TIM  bitidx  - 5
-7B TIM  bitdir  - 4
+61 AIM  bitidx  - 7 -
+71 AIM  bitdir  - 6 -
+62 OIM  bitidx  - 7 -
+72 OIM  bitdir  - 6 -
+65 EIM  bitidx  - 7 -
+75 EIM  bitdir  - 6 -
+6B TIM  bitidx  - 5 -
+7B TIM  bitdir  - 4 -
 
 # double accumulator shifts, multiply, decimal adjust
-04 LSRD inh     3 1
-05 ASLD inh     3 1
-3D MUL  inh     10 7
-19 DAA  inh     2 2
+04 LSRD inh     3 1 -
+05 ASLD inh     3 1 -
+3D MUL  inh     10 7 -
+19 DAA  inh     2 2 2
 
 # between accumulators
-10 SBA  inh     2 1
-11 CBA  inh     2 1
-16 TAB  inh     2 1
-17 TBA  inh     2 1
-1B ABA  inh     2 1
+10 SBA  inh     2 1 2
+11 CBA  inh     2 1 2
+16 TAB  inh     2 1 2
+17 TBA  inh     2 1 2
+1B ABA  inh     2 1 2
 
 # condition codes
-06 TAP  inh     2 1
-07 TPA  inh     2 1
-0A CLV  inh     2 1
-0B SEV  inh     2 1
-0C CLC  inh     2 1
-0D SEC  inh     2 1
-0E CLI  inh     2 1
-0F SEI  inh     2 1
-01 NOP  inh     2 1
+06 TAP  inh     2 1 2
+07 TPA  inh     2 1 2
+0A CLV  inh     2 1 2
+0B SEV  inh     2 1 2
+0C CLC  inh     2 1 2
+0D SEC  inh     2 1 2
+0E CLI  inh     2 1 2
+0F SEI  inh     2 1 2
+01 NOP  inh     2 1 2
 
 # branches (taken or not), jumps and subroutines
-20 BRA  rel     3 3
-21 BRN  rel     3 3
-22 BHI  rel     3 3
-23 BLS  rel     3 3
-24 BCC  rel     3 3
-25 BCS  rel     3 3
-26 BNE  rel     3 3
-27 BEQ  rel     3 3
-28 BVC  rel     3 3
-29 BVS  rel     3 3
-2A BPL  rel     3 3
-2B BMI  rel     3 3
-2C BGE  rel     3 3
-2D BLT  rel     3 3
-2E BGT  rel     3 3
-2F BLE  rel     3 3
-8D BSR  rel     6 5
-6E JMP  idx     3 3
-7E JMP  ext     3 3
-9D JSR  dir     5 5
-AD JSR  idx     6 5
-BD JSR  ext     6 6
-39 RTS  inh     5 5
+20 BRA  rel     3 3 4
+21 BRN  rel     3 3 -
+22 BHI  rel     3 3 4
+23 BLS  rel     3 3 4
+24 BCC  rel     3 3 4
+25 BCS  rel     3 3 4
+26 BNE  rel     3 3 4
+27 BEQ  rel     3 3 4
+28 BVC  rel     3 3 4
+29 BVS  rel     3 3 4
+2A BPL  rel     3 3 4
+2B BMI  rel     3 3 4
+2C BGE  rel     3 3 4
+2D BLT  rel     3 3 4
+2E BGT  rel     3 3 4
+2F BLE  rel     3 3 4
+8D BSR  rel     6 5 8
+6E JMP  idx     3 3 4
+7E JMP  ext     3 3 3
+9D JSR  dir     5 5 -
+AD JSR  idx     6 5 8
+BD JSR  ext     6 6 9
+39 RTS  inh     5 5 5
 
 # interrupts
-3B RTI  inh     10 10
-3F SWI  inh     12 12
-3E WAI  inh     9 9
-1A SLP  inh     - 4
+3B RTI  inh     10 10 10
+3F SWI  inh     12 12 12
+3E WAI  inh     9 9 9
+1A SLP  inh     - 4 -

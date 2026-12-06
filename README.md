@@ -1,7 +1,8 @@
 # sim6801
 
 `sim6801` is a headless simulator for the Motorola MC6801/MC6803 8-bit
-microprocessor and, with `-c 6301`, the Hitachi HD6301/HD6303. It loads a
+microprocessor and, with `-c 6301`, the Hitachi HD6301/HD6303, or with
+`-c 6800`, the Motorola MC6800 (MC6802, MC6808). It loads a
 program in Motorola S-record, Intel hex or raw binary format, runs it with
 no display, and reports the result through standard output and its exit
 status. That makes it a good fit for automated tests, scripts and
@@ -20,6 +21,9 @@ Features:
 
 - the complete MC6801 instruction set, and the HD6301's `XGDX`, `SLP`,
   `AIM`, `OIM`, `EIM` and `TIM` with `-c 6301`
+- with `-c 6800`, the MC6800: the MC6801's added instructions are
+  illegal opcodes, and `CPX` sets the flags as the MC6800 does (Z from the
+  16-bit compare, N and V from the high bytes, C unchanged)
 - several files at once (a program and a stand-in ROM), ROM regions,
   `--entry`/`--reset`
 - by default, a report of where and why the program stopped, the
@@ -28,8 +32,8 @@ Features:
   output, exit status, interrupt lines, a timer and a cycle counter) and
   its exit statuses
 - IRQ and NMI with the 6801's full stack frame, `SWI`, `WAI` and `SLP`
-- cycle counts from the MC6801 data sheet, or the HD6301/HD6303's own
-  (every opcode checked against them; links in the manual):
+- cycle counts from the MC6801 data sheet, or the HD6301/HD6303's or the
+  MC6800's own (every opcode checked against them; links in the manual):
   in the trace, as a total (`--cycles`), and as a counter and a cycle
   timer in the I/O block
 - a per-instruction trace, a listing mode, and an instruction limit

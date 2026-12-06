@@ -2,7 +2,7 @@
 """The cycles test: every opcode's cycles against tests/cycles.tab.
 
   cycles.py gen CPU          write a program (as01 source) that runs every
-                             opcode CPU (6801 or 6301) has, falling straight
+                             opcode CPU (6801, 6301 or 6800) has, falling straight
                              through, to standard output
   cycles.py check CPU TRACE  check a sim6801 -t trace of it: each traced
                              instruction's cycles (the difference between
@@ -15,7 +15,9 @@ whatever it did to X or SP, the next one finds them as expected (these are
 checked too).  Memory operands: direct $80, indexed $10,X ($2010),
 extended $2100.  Branches have an offset of 0, so taken or not they go on
 to the next instruction; jumps and calls go there (or to an RTS) too.
-WAI and SLP, which wait, are left to cycles.s and cycles6301.s.
+WAI and SLP, which wait, are left to cycles.s, cycles6301.s and
+cycles6800.s.  The MC6800 has no PSHX: there the return addresses for RTS
+and RTI are stored with STX and pushed a byte at a time.
 """
 import os
 import re
@@ -26,7 +28,7 @@ WAITING = {0x3E, 0x1A}          # WAI, SLP
 
 def table(cpu):
     """{opcode: (name, mode, cycles)} for cpu, from cycles.tab"""
-    col = 3 if cpu == "6801" else 4
+    col = {"6801": 3, "6301": 4, "6800": 5}[cpu]
     ops = {}
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cycles.tab")) as f:
         for line in f:
@@ -53,7 +55,15 @@ def gen(cpu):
         n += 1
         nxt = "N%03d" % n
         b = "$%02X" % op
-        if op == 0x39:                          # RTS: to the next one
+        # the MC6800's own way to push the next one's address: LDX #NEXT,
+        # STX <$F2, LDAA <$F3, PSHA, LDAA <$F2, PSHA
+        push = ["\tfcb\t$CE", "\tfdb\t" + nxt,
+                "\tfcb\t$DF,$F2,$96,$F3,$36,$96,$F2,$36"]
+        if op == 0x39 and cpu == "6800":
+            body = push + ["\tfcb\t$39"]
+        elif op == 0x3B and cpu == "6800":
+            body = push + ["\tfcb\t$86,$00,$36,$86,$20,$36,$36,$37,$07,$36,$3B"]
+        elif op == 0x39:                        # RTS: to the next one
             body = ["\tfcb\t$CE", "\tfdb\t" + nxt, "\tfcb\t$3C,$39"]
         elif op == 0x3B:                        # RTI: a whole frame
             body = ["\tfcb\t$CE", "\tfdb\t" + nxt,

@@ -1,6 +1,6 @@
-.TH SIM6801 1 2026-12-05 sim6801 "sim6801 Manual"
+.TH SIM6801 1 2026-12-06 sim6801 "sim6801 Manual"
 .SH NAME
-sim6801 \- headless Motorola 6801 and Hitachi 6301 simulator
+sim6801 \- headless Motorola 6801, 6800 and Hitachi 6301 simulator
 .SH SYNOPSIS
 .B sim6801
 .RI [ options ]
@@ -14,7 +14,9 @@ sim6801 \- headless Motorola 6801 and Hitachi 6301 simulator
 .B sim6801
 runs a program for the Motorola MC6801/MC6803 (or, with
 .BR "\-c 6301" ,
-the Hitachi HD6301/HD6303) without a display: the complete instruction
+the Hitachi HD6301/HD6303, or with
+.BR "\-c 6800" ,
+the Motorola MC6800, MC6802 and MC6808) without a display: the complete instruction
 set, interrupts, and each processor\(aqs cycle counts from its data
 sheet.
 It loads Motorola S\-records (S1 and S9; S0 and S5 are ignored), Intel hex
@@ -58,12 +60,23 @@ The processor:
 .B 6801
 or
 .B 6803
-(the default), or
+(the default),
 .B 6301
 or
 .B 6303
 (the HD6301: its instructions XGDX, SLP, AIM, OIM, EIM and TIM, which are
-illegal opcodes otherwise, and its cycle counts).
+illegal opcodes otherwise, and its cycle counts), or
+.BR 6800 ,
+.B 6802
+or
+.B 6808
+(the MC6800: the instructions the MC6801 added, LDD, STD, ADDD, SUBD,
+ASLD, LSRD, MUL, ABX, PSHX, PULX, BRN and JSR direct, are illegal
+opcodes; CPX sets Z from the 16\-bit compare but N and V from the high
+bytes alone, and leaves C unchanged; and its cycle counts).
+An unknown
+.I cpu
+is a usage error.
 .TP
 .BI \-e " addr\fR, \fP" \-\-entry " addr"
 Start at
@@ -220,6 +233,7 @@ sim6801 \-\-io 0xFF00 \-a 0x1000 \-e 0x1000 hello.bin
 sim6801 \-a 0x1000 \-e 0x1000 \-d 0x80\-0x8F test.bin
 sim6801 \-\-io 0xFF00 \-\-rom 0xE000 prog.srec rom.srec
 sim6801 \-c 6301 \-t \-n 100 prog.srec
+sim6801 \-c 6800 \-\-io 0xFF00 \-\-cycles prog.srec
 .EE
 .SH SEE ALSO
 .BR as01 (1),
