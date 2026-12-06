@@ -1,0 +1,5 @@
+00004 0002   7E   0020  	jmp	<$20
+*****                                       ^illegal address mode
+
+00001 errors
+00000 warnings

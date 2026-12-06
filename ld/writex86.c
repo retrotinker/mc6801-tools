@@ -44,7 +44,19 @@
 #define offsetof(struc, mem) ((size_t) &((struc *) 0)->mem)
 #define memsizeof(struc, mem) sizeof(((struc *) 0)->mem)
 
-PRIVATE unsigned char cpu;	/* a_cpu: A_M6801, or A_HD6301 if a module is */
+PRIVATE unsigned char cpu;	/* a_cpu: the processor the modules need */
+/* the processors, each running every instruction of the ones before it */
+PRIVATE struct {
+	int revision;		/* in a module header (OBJ_CPU_...) */
+	unsigned char a_cpu;	/* in the executable's */
+	char *name;		/* in messages */
+} cpus[] = {
+	{ OBJ_CPU_M6800, A_M6800, "MC6800" },
+	{ OBJ_CPU_M6801, A_M6801, "MC6801" },
+	{ OBJ_CPU_HD6301, A_HD6301, "HD6301" },
+};
+#define NCPUS ((int)(sizeof cpus / sizeof cpus[0]))
+
 PRIVATE fastin_t curseg;	/* current segment, 0 to $F */
 PRIVATE unsigned nsym;		/* number of symbols written */
 PRIVATE unsigned relocsize;	/* current relocation size 1, 2 or 4 */
@@ -86,6 +98,9 @@ PUBLIC void write_elks(char *outfilename, bool_pt argsepid,
 	struct modstruct *modptr;
 	fastin_t seg;
 	bin_off_t tempoffset;
+	int rank;		/* in cpus[] */
+	int need;		/* the most any module needs */
+	int link_rank;		/* -c's */
 
 	if (reloc_output)
 		fatalerror
@@ -94,24 +109,39 @@ PUBLIC void write_elks(char *outfilename, bool_pt argsepid,
 	sepid = argsepid;
 	stripflag = argstripflag;
 	xsym = argxsym;
+	for (link_rank = 0; link_rank < NCPUS - 1; ++link_rank)
+		if (cpus[link_rank].revision == link_cpu)
+			break;
 
 	/* which imports the script satisfies, and the symbols it defines */
 	script_mark_imports();
 
 	/* allocate each loaded module's common blocks, in multiples of 4
 	   bytes, and check for undefined symbols; the program is for the
-	   HD6301 if any module is (the others run on it too) */
-	cpu = A_M6801;
+	   most capable processor any module is for (each runs the
+	   instructions of the ones before it in cpus[]), and -c is the most
+	   it may be for */
+	need = -1;
 	for (modptr = modfirst; modptr != NUL_PTR; modptr = modptr->modnext)
 		if (modptr->loadflag) {
 			register struct symstruct **symparray;
 			register struct symstruct *symptr;
 
-			if (modptr->cpu == OBJ_CPU_HD6301)
-				cpu = A_HD6301;
-			else if (modptr->cpu != OBJ_CPU_M6801)
+			for (rank = 0; rank < NCPUS; ++rank)
+				if (cpus[rank].revision == modptr->cpu)
+					break;
+			if (rank == NCPUS)
 				unknown_cpu(modptr->filename,
 					    modptr->archentry, modptr->cpu);
+			else {
+				if (rank > need)
+					need = rank;
+				if (rank > link_rank && link_cpu >= 0)
+					needs_cpu(modptr->filename,
+						  modptr->archentry,
+						  cpus[rank].name,
+						  cpus[link_rank].name);
+			}
 
 			for (symparray = modptr->symparray;
 			     (symptr = *symparray) != NUL_PTR; ++symparray)
@@ -131,6 +161,9 @@ PUBLIC void write_elks(char *outfilename, bool_pt argsepid,
 						symptr->flags |= C_MASK;
 				}
 		}
+
+	/* (no module: as before the MC6800, A_M6801) */
+	cpu = cpus[need < 0 ? 1 : need].a_cpu;
 
 	/* place everything as the linker script says */
 	script_layout(sepid, headerless);

@@ -2,4 +2,4 @@
 ; unknown processor, and (with cpudiff.s) disagreeing
 	nop
 	CPU	6301
-	CPU	6800
+	CPU	6809

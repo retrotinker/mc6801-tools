@@ -566,6 +566,21 @@ PUBLIC void unknown_cpu(char *fname, char *aname, int revision)
 	putstrn(") in the module header");
 }
 
+/* a module for a more capable processor than ld01 -c says the program
+   is for */
+
+PUBLIC void needs_cpu(char *fname, char *aname, char *needs, char *linking)
+{
+	++errcount;
+	refer();
+	putmodule(fname, aname);
+	putstr(" needs the ");
+	putstr(needs);
+	putstr(" (linking for the ");
+	putstr(linking);
+	putstrn(")");
+}
+
 /* a one-byte relocation that doesn't fit: a direct address or indexed
    offset outside $00-$FF, or a branch out of range; name is the symbol,
    or null for offset in this module's counter seg */
@@ -651,12 +666,12 @@ PUBLIC void usage(void)
 	errexit("\
  [-MPZdimrsty[-]] [-llib] [-o outfile] [-Ccrt] [-Llibdir] [-Olibfile]\n\
        [-Ttextaddr] [-Ddataaddr] [-Hheapsize] [-S script] [-A sym=value]\n\
-       infile...");
+       [-c cpu] infile...");
 #else
 	errexit("\
  [-MPZdimsty[-]] [-llib] [-o outfile] [-Ccrt] [-Llibdir] [-Olibfile]\n\
        [-Ttextaddr] [-Ddataaddr] [-Hheapsize] [-S script] [-A sym=value]\n\
-       infile...");
+       [-c cpu] infile...");
 #endif
 }
 

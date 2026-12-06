@@ -1,7 +1,7 @@
 '\" t
 .TH AS01 1 "October 2026" "mc6801-tools" "mc6801-tools Manual"
 .SH NAME
-as01 \- assembler for the Motorola MC6801/MC6803 and the Hitachi HD6301/HD6303
+as01 \- assembler for the Motorola MC6801/MC6803 and MC6800, and the Hitachi HD6301/HD6303
 .SH SYNOPSIS
 .B as01
 .RB [ \-gkuvw ]
@@ -25,8 +25,10 @@ as01 \- assembler for the Motorola MC6801/MC6803 and the Hitachi HD6301/HD6303
 .SH DESCRIPTION
 .B as01
 assembles one MC6801 source file
-(or HD6301 source file, with
-.B \-c 6301
+(or MC6800 or HD6301 source file, with
+.B \-c 6800
+or
+.BR "\-c 6301" ,
 or a
 .B CPU
 directive).
@@ -71,7 +73,15 @@ Assemble for the processor
 .B 6801
 or
 .B 6803
-(the Motorola MC6801, the default), or
+(the Motorola MC6801, the default),
+.BR 6800 ,
+.B 6802
+or
+.B 6808
+(the Motorola MC6800, which lacks some of the MC6801\(aqs instructions;
+see
+.BR MC6800 ),
+or
 .B 6301
 or
 .B 6303
@@ -83,9 +93,9 @@ or
 .B XGDX
 and
 .BR SLP ).
-An HD6301 instruction is an error for the MC6801.
+An HD6301 instruction is an error for the MC6801 and the MC6800.
 The object file records the processor (see
-.BR "HD6301" ).
+.BR "PROCESSORS" ).
 Any other
 .I cpu
 is an error.
@@ -316,6 +326,76 @@ relocatable module gets the long form.
 Branches start short and are made long when a pass finds them out of
 reach, and then stay long, while the passes go on until no label moves;
 so a branch whose target came nearer in a later pass may be left long.
+.SS PROCESSORS
+The object file\(aqs module header records the processor in its
+revision byte: 0 for the MC6801 (as in every object file from earlier
+versions), 1 for the MC6800, 2 for the HD6301.
+.BR ld01 (1)
+marks an executable with the most capable processor any module it
+links needs (the MC6800, then the MC6801, then the HD6301, each of
+which runs the instructions of the one before), and
+.B ld01 \-c
+rejects a module that needs more than the processor it names.
+An absolute binary
+.RB ( \-b )
+has nowhere to record the processor.
+.SS MC6800
+With
+.B \-c 6800
+(or
+.BR 6802 ", " 6808 )
+or
+.BR "CPU 6800" ,
+the instructions the MC6801 added are errors (\(lqnot an MC6800
+instruction\(rq), as are the HD6301\(aqs:
+.BR ldd ,
+.BR std ,
+.BR addd ,
+.BR subd ,
+.B asld
+(or
+.BR lsld ),
+.BR lsrd ,
+.BR mul ,
+.BR abx ,
+.BR pshx ,
+.B pulx
+and
+.BR brn .
+.B jsr
+to a page\-zero address is extended, as
+.B jmp
+is, since the MC6800 has no direct
+.BR jsr ;
+a
+.B <
+before its operand is an error (\(lqillegal address mode\(rq).
+The long branches become MC6800 instructions as for the MC6801
+.RB ( jsr
+extended).
+Every other instruction assembles to the same bytes as for the MC6801.
+.PP
+The MC6800\(aqs
+.B cpx
+sets Z from the 16\-bit comparison, but N and V from the high bytes
+alone, and leaves C unchanged, so only
+.B beq
+and
+.B bne
+are reliable after it.
+For the MC6800 only, a conditional branch other than
+.BR beq ,
+.BR bne ,
+.B lbeq
+and
+.B lbne
+straight after a
+.B cpx
+(a label between them doesn\(aqt matter; any other instruction or data
+does) gets the warning \(lqflags after CPX: only BEQ and BNE are reliable
+on the MC6800\(rq.
+A branch reached from elsewhere, or flags tested after other
+instructions, get no warning.
 .SS HD6301
 With
 .B \-c 6301
@@ -348,12 +428,6 @@ which
 checks.
 Otherwise the assembler reports \(lqpage\-zero address required\(rq
 (\(lqaddress out of bounds\(rq for an absolute address).
-.PP
-The object file\(aqs module header records the processor in its
-revision byte: 0 for the MC6801 (as in every object file from earlier
-versions), 2 for the HD6301.
-.BR ld01 (1)
-marks an executable that links an HD6301 module for the HD6301.
 .SH DIRECTIVES
 Alternative spellings are separated by
 .BR / .
@@ -516,7 +590,7 @@ Invoke it as
 Choose the processor, as
 .B \-c
 does
-.RB ( 6801 ", " 6803 ", " 6301
+.RB ( 6801 ", " 6803 ", " 6800 ", " 6802 ", " 6808 ", " 6301
 or
 .BR 6303 ).
 It must come before the first instruction, and agree with
@@ -576,6 +650,12 @@ Assemble a module for the HD6301:
 .PP
 .RS
 .B as01 \-c 6301 \-o bits.o bits.s
+.RE
+.PP
+Assemble a module for the MC6800:
+.PP
+.RS
+.B as01 \-c 6800 \-o count.o count.s
 .RE
 .SH DIAGNOSTICS
 Errors and warnings are shown in the listing under the offending line,

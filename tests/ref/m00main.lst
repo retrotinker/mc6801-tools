@@ -1,0 +1,13 @@
+00001                   ; main.s - an MC6800 program (-c 6800) calling sub, from libm00.a
+00002                   	IMPORT	sub
+00003                   	EXPORT	start
+00004                   	ENTRY	start
+00005 0000   86     01  start	ldaa	#1
+00006 0002   BD   0000> 	jsr	sub
+00007 0005   20     FE  	bra	*
+
+Symbols:
+start                       0 0000 R N sub                         0 0000 R I 
+
+00000 errors
+00000 warnings

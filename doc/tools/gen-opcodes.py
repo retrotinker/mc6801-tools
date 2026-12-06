@@ -5,7 +5,9 @@ Reads the mnemonic list from as/keywords.c, assembles each instruction in
 every addressing mode with as01, and takes the opcodes from the listing, so
 the table always matches what the assembler really emits.  The HD6301's
 own instructions (routines BITOP and HINHER in the table) are assembled
-with -c 6301, the mask instructions with a mask before the address.
+with -c 6301, the mask instructions with a mask before the address; the
+MC6801's additions (marked M01 in the table) are marked as not on the
+MC6800.
 
 usage: gen-opcodes.py <keywords.c> <as01> > opcodes.md
 """
@@ -173,11 +175,13 @@ LISTING_LINE = re.compile(r"^\d{5} [0-9A-F]{4}\s+([0-9A-F]{2})(?:[0-9A-F]{2})?\s
 
 def mnemonics(keywords_c):
     """Return the hardware mnemonics from the ops[] table, with their
-    routines."""
+    routines and whether the MC6801 added them (M01)."""
     text = open(keywords_c).read()
     text = text[text.index("/* hardware ops."):]
-    for m in re.finditer(r"\d+,((?:\s*'[A-Z0-9]',)+)\s*([A-Z]+),", text):
-        yield "".join(re.findall(r"'(.)'", m.group(1))), m.group(2)
+    for m in re.finditer(
+            r"\d+,((?:\s*'[A-Z0-9]',)+)\s*(M01\s*\|\s*)?([A-Z]+),", text):
+        yield ("".join(re.findall(r"'(.)'", m.group(1))), m.group(3),
+               m.group(2) is not None)
 
 
 def opcode(as01, workdir, mnemonic, operand, options):
@@ -202,9 +206,13 @@ def main():
     keywords_c, as01 = sys.argv[1], os.path.abspath(sys.argv[2])
     # the long branches (LONG) are not instructions of their own: each
     # is assembled as a branch, a jump or both
-    routines = dict((name, routine)
-                    for name, routine in mnemonics(keywords_c)
-                    if routine != "LONG")
+    routines = {}
+    added = set()
+    for name, routine, m01 in mnemonics(keywords_c):
+        if routine != "LONG":
+            routines[name] = routine
+            if m01:
+                added.add(name)
     names = sorted(routines)
     rows = []
     with tempfile.TemporaryDirectory() as workdir:
@@ -231,8 +239,13 @@ def main():
     print("|:---------|:---:|:---:|:---:|:---:|:---:|:---:|:----------|")
     for name, codes in rows:
         cells = ["%s" % c if c else "" for c in codes]
+        description = DESCRIPTIONS.get(name, "")
+        if name in added:
+            description += " (not MC6800)"
+        elif name == "JSR":
+            cells[2] += "*"     # direct: not on the MC6800
         print("| **%s** | %s | %s |" % (name, " | ".join(cells),
-                                         DESCRIPTIONS.get(name, "")))
+                                         description))
 
 
 if __name__ == "__main__":

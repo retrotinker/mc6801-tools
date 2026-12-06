@@ -1,0 +1,3 @@
+main            +m00main.o
+sub             +libm00.a(m00sub.o)
+mul             -libm00.a(mul.o)

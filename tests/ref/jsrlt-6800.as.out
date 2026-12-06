@@ -1,0 +1,7 @@
+00003 0000   BD   0020  	jsr	<$20
+*****                                       ^illegal address mode
+00004 0003   7E   0020  	jmp	<$20
+*****                                       ^illegal address mode
+
+00002 errors
+00000 warnings

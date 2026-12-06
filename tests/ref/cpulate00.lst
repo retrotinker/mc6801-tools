@@ -1,0 +1,9 @@
+00001                   ; cpulate.s - CPU 6800 after an instruction is an error
+00002 0000   01         	nop
+00003                   	CPU	6800
+*****                                   ^CPU after the first instruction
+
+Symbols:
+
+00001 errors
+00000 warnings

@@ -336,6 +336,8 @@ as6301 bitrange		bitrange.s -c 6301
 as6301 hdfcb		hdfcb.s
 "$AS" -c 6800 "$tests"/hd6301/cpu.s > cpu-6800.as.out 2>&1
 echo $? > cpu-6800.as.rc
+"$AS" -c 6809 "$tests"/hd6301/cpu.s > cpu-6809.as.out 2>&1
+echo $? > cpu-6809.as.rc
 # the revision byte (the 17th) of each object
 for f in hd6301 hddef hddef-6301 cpu cpu-6301 hdfcb; do
 	echo "$f.o: $(od -An -j16 -N1 -tu1 $f.o | tr -d ' ')"
@@ -373,6 +375,87 @@ for f in hd-only hd-m6801; do
 	"$OD" -d $f.out | sed -n '/^DISASSEMBLY/,$p' > $f.dis
 done
 rm -f hdbad.o
+
+# the MC6800 (tests/mc6800), assembled by as6301 too: the MC6801's
+# added instructions and the HD6301's, each an error with -c 6800; JSR
+# extended where the MC6801 would use direct, and the long branches;
+# the warning for a conditional branch straight after CPX (MC6800
+# only); the CPU directive alone, with -c agreeing and disagreeing,
+# after an instruction, and as 6802 and 6808
+# as6800 NAME SOURCE OPTION...: as for as6301
+as6800() {
+	name=$1
+	src=$tests/mc6800/$2
+	shift 2
+	"$AS" "$@" -o "$name.o" -l "$name.lst" -s "$name.sym" "$src" \
+		> "$name.as.out" 2>&1
+	echo $? > "$name.as.rc"
+}
+as6800 m6801ops		m6801ops.s -c 6800
+as6800 jsr-6800		jsr.s -c 6800
+as6800 jsr-6801		jsr.s
+as6800 jsrlt-6800	jsrlt.s -c 6800
+as6800 jsrlt-6801	jsrlt.s
+as6800 cpx-6800		cpx.s -c 6800
+as6800 cpx-6801		cpx.s -c 6801
+as6800 cpx-6301		cpx.s -c 6301
+as6800 cpu00		cpu.s
+as6800 cpu00-6800	cpu.s -c 6800
+as6800 cpu00-6801	cpu.s -c 6801
+as6800 cpu00-6301	cpu.s -c 6301
+as6800 cpu68xx		cpu68xx.s
+as6800 cpu68xx-6808	cpu68xx.s -c 6808
+as6800 cpu68xx-6802	cpu68xx.s -c 6802
+as6800 cpulate00	cpulate.s
+as6800 m00main		main.s -c 6800
+as6800 m00main-6801	main.s
+as6800 m00sub		sub.s -c 6800
+as6800 mul		mul.s
+as6800 m00need		need.s -c 6800
+as6800 m00fcb		m00fcb.s -c 6800
+as6800 m00callhd	callhd.s -c 6800
+# the object's mark: only the revision byte (the 17th) differs
+cmp -l m00main.o m00main-6801.o > m00-mark.result 2>&1
+for f in cpu00 cpu00-6800 cpu68xx cpu68xx-6808 m00main m00main-6801 m00sub \
+    mul m00fcb; do
+	echo "$f.o: $(od -An -j16 -N1 -tu1 $f.o | tr -d ' ')"
+done > m00-revision.result
+
+# ld01 marks the executable A_M6800 (0x23) only if every linked module is
+# for the MC6800, A_HD6301 if any is for the HD6301, else A_M6801 (a
+# library member that isn't linked doesn't count); -c rejects each
+# linked module that needs more than it names, and never changes the
+# mark; objdump01 shows each processor, and -d shows the MC6801's added
+# opcodes as data in an MC6800 module or executable
+"$AR" rc libm00.a m00sub.o mul.o 2>> ar.err
+cp m00sub.o m00bad.o
+printf '\003' | dd of=m00bad.o bs=1 seek=16 conv=notrunc 2> /dev/null
+link m00-only		-m -T 0x1000 m00main.o -L. -lm00
+link m00-mixed		-m -T 0x1000 m00need.o -L. -lm00
+link m00-hd		-T 0x1000 m00callhd.o hddef-6301.o
+link m00-c6800		-c 6800 -T 0x1000 m00main.o -L. -lm00
+link m00-c6802		-c6802 -T 0x1000 m00main.o -L. -lm00
+link m00-c6301		-c 6301 -T 0x1000 m00main.o -L. -lm00
+link m00-need		-c 6800 -T 0x1000 m00need.o -L. -lm00
+link m00-need-6801	-c 6801 -T 0x1000 m00need.o -L. -lm00
+link m00-hd2		-c 6800 -S hd6301.ld hd6301.o hddef-6301.o
+link m01-hd		-c 6801 -S hd6301.ld hd6301.o hddef.o
+link m01-hd-6303	-c 6303 -S hd6301.ld hd6301.o hddef.o
+link m00-bad		-c 6800 -T 0x1000 m00main.o m00bad.o
+link m00-fcb		-T 0x1000 m00fcb.o
+link m00-cunk		-c 6809 m00main.o m00sub.o
+link m00-ctwice		-c 6800 -c 6801 m00main.o m00sub.o
+rm -f libm00.a
+for f in m00-only m00-mixed m00-hd m00-c6800 m00-c6802 m00-c6301 \
+    m00-need-6801 m01-hd-6303 m00-fcb; do
+	echo "$f.out: $("$OD" $f.out | grep '^CPU')"
+done > m00-cpu.result
+for f in m00main hddef hddef-6301 m00bad; do
+	echo "$f.o: $("$OD" $f.o | grep '^CPU')"
+done > m00-objcpu.result
+"$OD" -d m00fcb.o | sed -n '/^DISASSEMBLY/,$p' > m00fcb.dis
+"$OD" -d m00-fcb.out | sed -n '/^DISASSEMBLY/,$p' > m00-fcb.dis
+rm -f m00bad.o
 
 # relocatable output: an archive, compared by its contents since the
 # member headers contain file dates
@@ -477,6 +560,7 @@ allops() {
 }
 allops allops
 allops allops6301 -c 6301
+allops allops6800 -c 6800
 
 # instructions and their condition codes, worked out from the data sheet
 # (the sources' "expect" comments)
@@ -499,6 +583,12 @@ rm -f longbr.bin
 	> sim-hd6301.run 2>&1
 echo $? > sim-hd6301.rc
 rm -f hd6301.bin
+# an MC6800 program, on the simulator's MC6800
+"$AS" -w- -c 6800 -b m6800.bin "$tests"/sim/m6800.s > /dev/null 2>&1
+"$SIM" -c 6800 -a 0x1000 -e 0x1000 -d 0x0080-0x0087 m6800.bin \
+	> sim-m6800.run 2>&1
+echo $? > sim-m6800.rc
+rm -f m6800.bin
 
 # the demo, called like the MC-10's EXEC, printing through the ROM's
 # output routine (its address is at $FFDE): ONE, TWO and THREE, and a

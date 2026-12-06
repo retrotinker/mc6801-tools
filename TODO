@@ -1,4 +1,2 @@
-- Support an MC6800-only target option in as01
-  - Ensure ld01 and companion tools distinguish MC6800-only objects from MC6801 objects   
 - Support an MC68hc11 target option in as01
   - Ensure ld01 and companion tools distinguish MC68hc11 objects from MC6800-only and MC6801 objects   

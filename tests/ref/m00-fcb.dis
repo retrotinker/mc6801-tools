@@ -1,0 +1,33 @@
+DISASSEMBLY
+1000  ce 12 34  start    ldx    #$1234
+1003  cc                 fcb    $cc
+1004  01                 nop
+1005  01                 nop
+1006  dc                 fcb    $dc
+1007  01                 nop
+1008  ed                 fcb    $ed
+1009  01                 nop
+100a  f3                 fcb    $f3
+100b  01                 nop
+100c  01                 nop
+100d  83                 fcb    $83
+100e  01                 nop
+100f  01                 nop
+1010  9d                 fcb    $9d
+1011  01                 nop
+1012  04                 fcb    $04
+1013  05                 fcb    $05
+1014  3d                 fcb    $3d
+1015  3a                 fcb    $3a
+1016  3c                 fcb    $3c
+1017  38                 fcb    $38
+1018  21                 fcb    $21
+1019  01                 nop
+101a  18                 fcb    $18
+101b  1a                 fcb    $1a
+101c  71                 fcb    $71
+101d  01                 nop
+101e  01                 nop
+101f  bd 00 20           jsr    >$0020
+1022  39                 rts
+

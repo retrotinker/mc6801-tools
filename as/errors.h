@@ -104,9 +104,11 @@ EXTERN char UNSTABLE_LABEL[];   /* "label moved in last pass add -O?" */
 
 /* Processor errors. */
 EXTERN char CPUCLASH[];         /* "not an MC6801 instruction (use -c 6301)" */
+EXTERN char CPUCLASH00[];       /* "not an MC6800 instruction" */
 EXTERN char CPUDIFF[];          /* "a different processor is already chosen" */
 EXTERN char CPULATE[];          /* "CPU after the first instruction" */
 EXTERN char CPUUNK[];           /* "unknown processor" */
 
 /* Warnings. */
 EXTERN char SHORTB[];           /* "short branch would do" */
+EXTERN char CPXFLAGS[];         /* "flags after CPX: only BEQ and BNE are reliable on the MC6800" */

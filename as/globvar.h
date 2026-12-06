@@ -7,11 +7,14 @@ EXTERN bool_t binaryg;		/* global binary code flag */
 EXTERN offset_t binmbuf;	/* offset in binary code buffer for memory */
 EXTERN bool_t binmbuf_set;	/* set to 1 when binmbuf set by org */
 
-EXTERN unsigned char cpu;	/* processor: CPU_6801 or CPU_6301 */
+EXTERN unsigned char cpu;	/* processor: CPU_6801, CPU_6800 or CPU_6301 */
 EXTERN unsigned char cpu_option;	/* the processor -c chose */
 EXTERN bool_t cpu_given;	/* -c was given */
 EXTERN bool_t cpu_chosen;	/* -c or a CPU directive chose cpu */
 EXTERN bool_t instr_seen;	/* an instruction came before, in this pass */
+EXTERN bool_t cpx_before;	/* the last instruction was a CPX (MC6800) */
+EXTERN offset_t cpx_end;	/* and the lc just after it */
+EXTERN unsigned char cpx_lcdata;	/* and its counter (lcdata) */
 
 EXTERN unsigned char dirpag;	/* direct page */
 EXTERN unsigned dpagemask;	/* location counters declared by DPAGE */

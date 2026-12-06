@@ -1,0 +1,1 @@
+ld01: ./libm00.a(mul.o) needs the MC6801 (linking for the MC6800)

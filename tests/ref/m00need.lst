@@ -1,0 +1,12 @@
+00001                   ; need.s - an MC6800 program (-c 6800) calling mul8, an MC6801 routine
+00002                   	IMPORT	mul8
+00003                   	EXPORT	start
+00004                   	ENTRY	start
+00005 0000   BD   0000> start	jsr	mul8
+00006 0003   20     FE  	bra	*
+
+Symbols:
+mul8                        0 0000 R I start                       0 0000 R N 
+
+00000 errors
+00000 warnings

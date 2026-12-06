@@ -1,0 +1,10 @@
+00001                   ; sub.s - a library member for the MC6800 (-c 6800)
+00002                   	EXPORT	sub
+00003 0000   4C         sub	inca
+00004 0001   39         	rts
+
+Symbols:
+sub                         0 0000 R E 
+
+00000 errors
+00000 warnings

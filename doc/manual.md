@@ -226,7 +226,7 @@ as01 [-gkuvw] [-b binfile] [-c cpu] [-l [listfile]] [-m [listfile]]
 |:-------|:--------|
 | `-o objfile` | Write a relocatable object file |
 | `-b binfile` | Write an absolute binary image (see Section \ref{absolute-programs}) |
-| `-c cpu` | The processor: `6801` or `6803` (the default), or `6301` or `6303` for the HD6301 (see Section \ref{hd6301}) |
+| `-c cpu` | The processor: `6801` or `6803` (the default), `6800`, `6802` or `6808` for the MC6800, or `6301` or `6303` for the HD6301 (see Section \ref{processor}) |
 | `-l [listfile]` | Write a listing to *listfile*, or to standard output |
 | `-m [listfile]` | List macro expansions in full (see Section \ref{listings-and-symbol-files}) |
 | `-s symfile` | Write a symbol table file |
@@ -362,7 +362,8 @@ RAM     equ     $80
 ## Instruction set
 
 `as01` accepts the full MC6801/MC6803 instruction set, using the
-mnemonics from the Motorola data sheet. Appendix \ref{opcode-table}
+mnemonics from the Motorola data sheet (for another processor, see
+Section \ref{processor}). Appendix \ref{opcode-table}
 lists every instruction with its opcodes. Some instructions have two
 names:
 
@@ -445,7 +446,111 @@ defined by another `EQU` later in the source (an `EQU` of a later label
 is found in time). The `short branch would do` warning is only for
 `JMP` and `JSR` written as such.
 
-## The HD6301 {#hd6301}
+## Choosing the processor {#processor}
+
+`as01` assembles for one of three processors, each of which runs every
+instruction of the one before it in this table:
+
+| Processor | `-c` and `CPU` | Instructions |
+|:----------|:---------------|:-------------|
+| MC6800, MC6802, MC6808 | `6800`, `6802`, `6808` | the MC6800's (Section \ref{mc6800}) |
+| MC6801, MC6803 | `6801`, `6803` (the default) | the MC6800's, and those the MC6801 added |
+| HD6301, HD6303 | `6301`, `6303` | the MC6801's, and six more (Section \ref{hd6301}) |
+
+Choose one with `-c` (`-c 6800`, say), or with a `CPU` directive at the
+top of the source, before the first instruction (`CPU 6800`). A `CPU`
+directive after an instruction (`CPU after the first instruction`), or
+one that disagrees with `-c` or another `CPU` (`a different processor
+is already chosen`), is an error: a module is for one processor. So is
+a name that isn't in the table (`unknown processor`).
+
+The object file records the processor in its header's revision byte:
+0 for the MC6801, as in every object file from earlier versions, 1 for
+the MC6800 and 2 for the HD6301. A module for one processor runs on the
+more capable ones, so a program can mix them: `ld01` marks the
+executable with the most capable processor any module it links needs
+(`ld01 -c` makes a module that needs more than you name an error, see
+Section \ref{invoking-ld01}), and `objdump01` shows the processor and
+disassembles each module and executable with its instructions. A
+binary written with `-b` has nowhere to record the processor: the
+checks while assembling are all it gets.
+
+### The MC6800 {#mc6800}
+
+The MC6800 (and the MC6802 and MC6808, which have its instruction set)
+lacks the instructions that the MC6801 added:
+
+| Instruction | Opcodes | What it does |
+|:------------|:--------|:-------------|
+| `LDD` | `$CC $DC $EC $FC` | load D (A:B) |
+| `STD` | `$DD $ED $FD` | store D |
+| `ADDD` | `$C3 $D3 $E3 $F3` | add to D |
+| `SUBD` | `$83 $93 $A3 $B3` | subtract from D |
+| `ASLD`/`LSLD` | `$05` | shift D left |
+| `LSRD` | `$04` | shift D right |
+| `MUL` | `$3D` | A × B into D |
+| `ABX` | `$3A` | add B to X |
+| `PSHX` | `$3C` | push X |
+| `PULX` | `$38` | pull X |
+| `BRN` | `$21` | branch never |
+| `JSR` direct | `$9D` | `JSR` with a page-zero address |
+
+Assembling for the MC6800, each of these instructions, and each of the
+HD6301's, is an error, `not an MC6800 instruction`. `JSR` to a page-zero
+address uses extended addressing, as `JMP` does on every processor,
+and a `<` before a `JSR` operand is an error, `illegal address mode`.
+The long branches (Section \ref{long-branches}) become the same `BRA`,
+`BSR`, `Bcc`, `JMP` and `JSR` (extended) as for the MC6801, all
+MC6800 instructions. Every other instruction assembles to the same
+bytes as for the MC6801.
+
+One instruction behaves differently. On the MC6801, `CPX` is a full
+16-bit comparison, and any conditional branch can follow it. On the
+MC6800, `CPX` sets Z from the whole comparison, but N and V from the
+high bytes alone, and leaves C as it was, so only `BEQ` and `BNE` are
+reliable after it. For the MC6800, `as01` warns about a conditional
+branch other than `BEQ` and `BNE` (or `LBEQ` and `LBNE`) straight after
+a `CPX`: `flags after CPX: only BEQ and BNE are reliable on the
+MC6800`. A label between them doesn't matter, as the branch still
+follows the `CPX`; any other instruction, or data (`FCB`, `RMB`, ...),
+does:
+
+```
+; count.s - a loop for the MC6800, and the warning about CPX
+        CPU     6800
+        IMPORT  putc
+        ENTRY   start
+start   ldx     #0
+loop    inx
+        cpx     #1000
+        bne     loop            ; Z is right after CPX
+        cpx     limit
+        blo     loop            ; C isn't: a warning
+        ldaa    #'*'
+        lbsr    putc            ; imported: JSR extended
+        rts
+limit   fdb     2000
+```
+
+```
+$ as01 -l count.lst -o count.o count.s
+...
+00007 0004   8C   03E8          cpx     #1000
+00008 0007   26     FA          bne     loop            ; Z is right after CPX
+00009 0009   BC   0014>         cpx     limit
+00010 000C   25     F5          blo     loop            ; C isn't: a warning
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00011 000E   86     2A          ldaa    #'*'
+00012 0010   BD   0000>         lbsr    putc            ; imported: JSR extended
+...
+```
+
+It is a warning, not an error: a program may know that the high bytes
+decide its comparison. Nor can `as01` see every case: a branch reached
+from elsewhere, or a `CPX` whose flags are tested later, after
+instructions that leave them alone, gets no warning.
+
+### The HD6301 {#hd6301}
 
 The Hitachi HD6301 (and the HD6303, which is the same processor without
 the internal ROM) runs every MC6801 instruction, and has six more:
@@ -459,12 +564,9 @@ the internal ROM) runs every MC6801 instruction, and has six more:
 | `EIM #mask,addr` | `$75 $65` | exclusive-OR the mask into a byte of memory |
 | `TIM #mask,addr` | `$7B $6B` | test the bits of a byte that the mask selects |
 
-`as01` accepts them only when it assembles for the HD6301: with
-`-c 6301` (or `-c 6303`), or a `CPU 6301` directive at the top of the
-source, before the first instruction. Otherwise each is an error,
-`not an MC6801 instruction (use -c 6301)`. A `CPU` directive after an
-instruction, or one that disagrees with `-c` or another `CPU`, is an
-error too: a module is for one processor.
+`as01` accepts them only when it assembles for the HD6301 (`-c 6301`
+or `CPU 6301`). Otherwise each is an error: `not an MC6801 instruction
+(use -c 6301)`, or for the MC6800 `not an MC6800 instruction`.
 
 `AIM`, `OIM`, `EIM` and `TIM` are three bytes long: the opcode, the
 mask, and a direct address or an indexed offset (0–255), as Hitachi
@@ -507,14 +609,8 @@ linker checks. A relocatable address in another counter is an error,
 `page-zero address required`, unless `<` forces direct addressing (then
 the linker checks it, as for other instructions).
 
-The object file records the processor it was assembled for, in its
-header's revision byte: 0 for the MC6801, as in every object file from
-earlier versions, and 2 for the HD6301. `ld01` marks an executable for
-the HD6301 if any module it links is for the HD6301 (an MC6801 module
-runs on the HD6301 too, so a program can mix them), and `objdump01`
-shows the processor and disassembles the HD6301's instructions only in
-HD6301 modules and executables. The MC6801's instructions assemble to
-the same bytes for both processors.
+The MC6801's instructions assemble to the same bytes for both
+processors.
 
 ## Directives
 
@@ -628,7 +724,7 @@ argument is empty.
 
 | Directive | Meaning |
 |:----------|:--------|
-| `CPU` *cpu* | The processor, as `-c` gives it (Section \ref{hd6301}); before the first instruction |
+| `CPU` *cpu* | The processor, as `-c` gives it (Section \ref{processor}); before the first instruction |
 | `INCLUDE`/`GET` *file* | Assemble the contents of *file* at this point |
 | `END` | End of the source; anything after it is ignored |
 | `FAIL` | Report an error (useful in conditionals) |
@@ -707,10 +803,13 @@ common messages:
 | `no imports with binary file output` | `IMPORT` used together with `-b` |
 | `ORG or BLOCK in relocatable module (needs -b)` | `ORG` or `BLOCK` without `-b`; use a linker script to place code |
 | `not an MC6801 instruction (use -c 6301)` | An HD6301 instruction, assembling for the MC6801 (Section \ref{hd6301}) |
+| `not an MC6800 instruction` | An instruction the MC6801 or the HD6301 added, assembling for the MC6800 (Section \ref{mc6800}) |
 | `page-zero address required` | An `AIM`, `OIM`, `EIM` or `TIM` address that is relocatable and not in a `DPAGE` counter |
 | `CPU after the first instruction` | A `CPU` directive that isn't at the top of the source |
 | `a different processor is already chosen` | A `CPU` directive that disagrees with `-c` or another `CPU` |
+| `unknown processor` | A `CPU` directive with a processor `as01` doesn't know (Section \ref{processor}) |
 | `short branch would do` | (warning) a `JSR`/`JMP` target is close enough for a `BSR`/`BRA` |
+| `flags after CPX: only BEQ and BNE are reliable on the MC6800` | (warning) a conditional branch straight after a `CPX`, assembling for the MC6800 (Section \ref{mc6800}) |
 
 # Modules and Linking
 
@@ -875,11 +974,11 @@ itself, as the ROM example in section \ref{a-program-in-rom} does with
 the internal RAM, so a program that returns to BASIC must leave those
 bytes alone.
 
-## Invoking ld01
+## Invoking ld01 {#invoking-ld01}
 
 ```
 ld01 [-dimMPrstyZ] [-o outfile] [-S script] [-A symbol=value]
-     [-T textaddr] [-D dataaddr] [-H heapsize]
+     [-T textaddr] [-D dataaddr] [-H heapsize] [-c cpu]
      [-Ccrt] [-Llibdir] [-llib] [-Olibfile] file ...
 ```
 
@@ -904,6 +1003,7 @@ ld01 [-dimMPrstyZ] [-o outfile] [-S script] [-A symbol=value]
 | `-r` | Combine the input objects into an archive instead of linking |
 | `-i` | Mark the executable as having separate instruction and data spaces |
 | `-t` | Trace modules as they are read (must come before the input files) |
+| `-c cpu` | The processor the program is for (names as for `as01 -c`): a linked module that needs more is an error |
 
 A module is linked only if the program uses it: starting from the
 module with the entry point, the linker includes every module that
@@ -913,6 +1013,21 @@ storage comes with a linked module that has the common block, as large
 as the largest of any module's. The order of objects and libraries on
 the command line doesn't matter for finding symbols, since the linker
 reads them all first, but the modules are placed in that order.
+
+The executable is marked with the processor its modules need: the
+MC6800 if every linked module was assembled for it, the HD6301 if any
+was, and the MC6801 otherwise (Section \ref{processor}); a library
+member that isn't linked doesn't count. Any mix links, unless `-c`
+names the processor the program is for: then each linked module for
+a more capable one is an error, naming the module:
+
+```
+$ ld01 -c 6800 -o prog main.o -L. -lnum
+ld01: ./libnum.a(mul.o) needs the MC6801 (linking for the MC6800)
+```
+
+`-c` doesn't change the mark: a program of MC6800 modules linked with
+`-c 6801` is still marked for the MC6800.
 
 Addresses and sizes are read like C numbers: hexadecimal with a `0x`
 or `$` prefix, octal with a leading `0`, and decimal otherwise. So
@@ -1141,9 +1256,10 @@ location counters 0 and 1 count as text, counter 4 (`.BSS`) as bss,
 and the others as data, as they are linked by `ld01`.
 
 The `CPU` line gives the processor: for an object module, the one it
-was assembled for (`CPU     m6801`, or `CPU     hd6301` for one
-assembled with `-c 6301`), and for an executable, `CPU  hd6301` if
-`ld01` linked an HD6301 module into it (Section \ref{hd6301}).
+was assembled for (`CPU     m6801`, `CPU     m6800` for one assembled
+with `-c 6800`, or `CPU     hd6301` for `-c 6301`), and for an
+executable, the one `ld01` marked it with (`CPU  m6801`, `CPU  m6800` or
+`CPU  hd6301`, see Section \ref{processor}).
 
 ## Disassembly
 
@@ -1196,9 +1312,12 @@ A direct address that the linker fills in is shown with `<`, such as
 `ldaa <count` for a page-zero variable, and an extended address in page
 zero with `>`, as you would write them for `as01`.
 
-The HD6301's own instructions are decoded only in an HD6301 module or
+Each module and executable is disassembled with its processor's
+instructions. The HD6301's own are decoded only in an HD6301 module or
 executable; elsewhere their opcodes are shown as `fcb`, as they aren't
-MC6801 instructions:
+MC6801 instructions. In an MC6800 module or executable, so are the
+opcodes of the instructions the MC6801 added (`ldd`, `mul`, `jsr` direct
+and the others in Section \ref{mc6800}).
 
 ```
 $ objdump01 -d bits.o
@@ -1869,6 +1988,8 @@ longer rounded up).
 The table lists the opcode (in hexadecimal) for each instruction in
 each addressing mode. It was produced by assembling every instruction
 with `as01` (the HD6301's own, marked *(HD6301)*, with `-c 6301`).
+The MC6800 lacks the instructions marked *(not MC6800)*, and `JSR`'s
+direct mode, marked `9D*` (Section \ref{mc6800}).
 
 INH = inherent, IMM = immediate, DIR = direct, IDX = indexed,
 EXT = extended, REL = relative. The long branches (`LBRA`, `LBSR`,

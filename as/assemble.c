@@ -10,6 +10,10 @@
 
 PRIVATE bool_t nocolonlabel;	/* set for labels not followed by ':' */
 PRIVATE void (*routine) P((void));
+PRIVATE unsigned rout;		/* its number */
+
+FORWARD bool_pt isdataop P((unsigned rout));
+FORWARD bool_pt iscondbranch P((unsigned rout));
 PRIVATE pfv rout_table[] = {
 	pelse,
 	pelseif,
@@ -205,15 +209,67 @@ PRIVATE void asline(void)
 	}
 	mnsize = 0;
 	opcode = symptr->value_reg_or_op.op.opcode;
-	routine = rout_table[symptr->value_reg_or_op.op.routine];
-	if (symptr->value_reg_or_op.op.routine >= ALL)
-		instr_seen = TRUE;	/* a CPU directive must come first */
-	if ((symptr->value_reg_or_op.op.routine == BITOP
-	     || symptr->value_reg_or_op.op.routine == HINHER)
-	    && cpu != CPU_6301)
-		error(CPUCLASH);	/* (at the mnemonic) */
+	rout = symptr->value_reg_or_op.op.routine;
+	routine = rout_table[rout];
+	if (rout < ALL) {
+		/* data, between a CPX and a branch: the branch isn't next */
+		if (isdataop(rout))
+			cpx_before = FALSE;
+		getsym();
+		(*routine) ();
+		if (sym != EOLSYM)
+			error(JUNK_AFTER_OPERANDS);
+		return;
+	}
+	instr_seen = TRUE;	/* a CPU directive must come first */
+	/* (errors and warnings at the mnemonic) */
+	if (rout == BITOP || rout == HINHER) {
+		if (cpu == CPU_6800)
+			error(CPUCLASH00);
+		else if (cpu != CPU_6301)
+			error(CPUCLASH);
+	} else if (symptr->data & M6801BIT && cpu == CPU_6800)
+		error(CPUCLASH00);
+	/* the MC6800's CPX sets N and V from the high bytes alone and
+	   leaves C, so warn about a branch on them straight after it (a
+	   label between doesn't matter: the branch still follows the CPX) */
+	if (cpu == CPU_6800 && pass == last_pass && cpx_before
+	    && lc == cpx_end && lcdata == cpx_lcdata && iscondbranch(rout))
+		warning(CPXFLAGS);
+	cpx_before = rout == ALL && opcode == CPX_OPCODE;
 	getsym();
 	(*routine) ();
 	if (sym != EOLSYM)
 		error(JUNK_AFTER_OPERANDS);
+	cpx_end = lc + mcount;
+	cpx_lcdata = lcdata;
+}
+
+/* a directive that writes or reserves data */
+
+PRIVATE bool_pt isdataop(unsigned rout)
+{
+	switch (rout) {
+	case ASCIZOP:
+	case BLKWOP:
+	case FCBOP:
+	case FCCOP:
+	case FDBOP:
+#if SIZEOF_OFFSET_T > 2
+	case FQBOP:
+#endif
+	case RMBOP:
+		return TRUE;
+	}
+	return FALSE;
+}
+
+/* a conditional branch, short or long, whose condition needs more than
+   CPX's Z on the MC6800: not BRA, BRN, BSR, BEQ or BNE */
+
+PRIVATE bool_pt iscondbranch(unsigned rout)
+{
+	return (rout == SHORT || rout == LONG)
+	    && opcode >= 0x22 && opcode <= 0x2F
+	    && opcode != BNE_OPCODE && opcode != BEQ_OPCODE;
 }

@@ -1,0 +1,34 @@
+DISASSEMBLY
+SEG 0
+0000  ce 12 34  start    ldx    #$1234
+0003  cc                 fcb    $cc
+0004  01                 nop
+0005  01                 nop
+0006  dc                 fcb    $dc
+0007  01                 nop
+0008  ed                 fcb    $ed
+0009  01                 nop
+000a  f3                 fcb    $f3
+000b  01                 nop
+000c  01                 nop
+000d  83                 fcb    $83
+000e  01                 nop
+000f  01                 nop
+0010  9d                 fcb    $9d
+0011  01                 nop
+0012  04                 fcb    $04
+0013  05                 fcb    $05
+0014  3d                 fcb    $3d
+0015  3a                 fcb    $3a
+0016  3c                 fcb    $3c
+0017  38                 fcb    $38
+0018  21                 fcb    $21
+0019  01                 nop
+001a  18                 fcb    $18
+001b  1a                 fcb    $1a
+001c  71                 fcb    $71
+001d  01                 nop
+001e  01                 nop
+001f  bd 00 20           jsr    >$0020
+0022  39                 rts
+

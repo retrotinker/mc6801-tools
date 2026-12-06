@@ -42,13 +42,14 @@ By default
 .B objdump01
 prints for each executable:
 .IP \(bu 2
-the header: header length, CPU
-.RB ( m6801 ,
-or
-.B hd6301
-if
+the header: header length, CPU (the processor
 .BR ld01 (1)
-linked a module assembled for the HD6301), flags, entry point
+marked it with:
+.BR m6801 ,
+.B m6800
+if every module linked was assembled for the MC6800, or
+.B hd6301
+if a module was assembled for the HD6301), flags, entry point
 .RB ( a_entry ),
 total memory size
 .RB ( a_total )
@@ -64,6 +65,9 @@ For each object file, or each object file in an archive, it prints:
 .IP \(bu 2
 the module name, the processor it was assembled for
 .RB ( "CPU m6801" ,
+.B "CPU m6800"
+with
+.BR "as01 \-c 6800" ,
 or
 .B "CPU hd6301"
 with
@@ -133,6 +137,22 @@ The HD6301\(aqs own instructions
 .BR SLP )
 are decoded only in an HD6301 module or executable: for the MC6801
 their opcodes aren\(aqt instructions.
+In an MC6800 module or executable, nor are those of the instructions
+the MC6801 added
+.RB ( LDD ,
+.BR STD ,
+.BR ADDD ,
+.BR SUBD ,
+.BR ASLD ,
+.BR LSRD ,
+.BR MUL ,
+.BR ABX ,
+.BR PSHX ,
+.BR PULX ,
+.BR BRN ,
+and
+.B JSR
+direct).
 Bytes that aren\(aqt an instruction are shown with
 .BR fcb ,
 a relocated field that isn\(aqt an operand with

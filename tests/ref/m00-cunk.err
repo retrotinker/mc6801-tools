@@ -1,0 +1,4 @@
+ld01: unknown processor 6809 (use 6800, 6802, 6808, 6801, 6803, 6301 or 6303)
+usage: ld01 [-MPZdimrsty[-]] [-llib] [-o outfile] [-Ccrt] [-Llibdir] [-Olibfile]
+       [-Ttextaddr] [-Ddataaddr] [-Hheapsize] [-S script] [-A sym=value]
+       [-c cpu] infile...

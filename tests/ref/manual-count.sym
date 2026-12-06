@@ -1,0 +1,4 @@
+0 0014 ---R- limit
+0 0003 ---R- loop
+0 0000 --IR- putc
+0 0000 EN-R- start

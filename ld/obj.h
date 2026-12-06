@@ -22,7 +22,7 @@
 /* the module header's revision byte, written by as01: the processor */
 
 #define OBJ_CPU_M6801 0		/* MC6801 (every object before as01 -c) */
-				/* 1 is reserved for the MC6800 */
+#define OBJ_CPU_M6800 1		/* MC6800: as01 -c 6800 */
 #define OBJ_CPU_HD6301 2	/* HD6301: as01 -c 6301 */
 
 #define MAX_OFFSET_SIZE 4

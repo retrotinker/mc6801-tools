@@ -64,6 +64,7 @@ void disasm_module _((void));
 char *dlabel _((int seg, long addr, int textonly));
 char *dnearest _((int seg, long addr));
 struct dcode;
+int m6801_added _((unsigned code));
 void disassemble _((struct dcode *dc));
 void size_aout _((void));
 void nm_aout _((void));
@@ -94,6 +95,7 @@ int exit_status = 0;		/* 1 once any error has been reported */
 int byte_order = 0;
 int m6801 = 0;			/* object file is from as01, not as86 */
 int hd6301 = 0;			/* the module or executable is for the HD6301 */
+int m6800 = 0;			/* or for the MC6800 */
 
 int opt_o;
 int opt_d;			/* -d: disassemble code too */
@@ -377,8 +379,9 @@ int read_sectheader(void)
 	textlen = get_long();	/* Length of text+data (no bss) in memory */
 	str_len = get_word();	/* Length of string table in file */
 	obj_ver = get_word();	/* class.revision; as01's revision is the
-				   processor: 0 MC6801, 2 HD6301 */
+				   processor: 0 MC6801, 1 MC6800, 2 HD6301 */
 	hd6301 = m6801 && obj_ver % 256 == 2;
+	m6800 = m6801 && obj_ver % 256 == 1;
 
 	(void)get_long();	/* Ignore fives */
 	for (i = 0; i < 4; i++)	/* Sixteen segment size sizes */
@@ -409,6 +412,8 @@ void disp_sectheader(void)
 	if (m6801) {		/* as01's revision byte: the processor */
 		if (obj_ver % 256 == 0)
 			printf("CPU     m6801\n");
+		else if (obj_ver % 256 == 1)
+			printf("CPU     m6800\n");
 		else if (obj_ver % 256 == 2)
 			printf("CPU     hd6301\n");
 		else
@@ -820,6 +825,7 @@ void fetch_aout_hdr(void)
 	h_flgs = ((header[0] >> 16) & 0xFF);
 	h_cpu = ((header[0] >> 24) & 0xFF);
 	hd6301 = h_cpu == 0x27;	/* ld01's A_HD6301 */
+	m6800 = h_cpu == 0x23;	/* and A_M6800 */
 
 	for (i = 2; i < 8; i++) {
 		if (i * 4 <= h_len)
@@ -833,7 +839,7 @@ void dump_aout(void)
 {
 	static char *cpu[] =
 	    { "unknown", "8086", "m68k", "ns16k", "i386", "sparc", "m6809",
-	      "m6801", "unknown", "hd6301" };	/* 0x23 is reserved */
+	      "m6801", "m6800", "hd6301" };
 	static char *byteord[] =
 	    { "LITTLE_ENDIAN", "(2143)", "(3412)", "BIG_ENDIAN" };
 	int i;
@@ -1221,6 +1227,28 @@ void dline(long addr, unsigned char *bytes, int n, char *label, char *mnem,
 
 /* disassemble dc, printing a line for each instruction, or for data
    where there is no instruction */
+/* an opcode the MC6801 added, which is data in an MC6800 module or
+   executable (as the HD6301's are in an MC6801 one): the shared table
+   (m6801ops.c) doesn't mark them, so they are listed here */
+
+static const struct m6801_op m6800_illegal = { 0, M_ILL, 0 };
+
+int m6801_added(unsigned code)
+{
+	switch (code) {
+	case 0x04: case 0x05:			/* LSRD, ASLD */
+	case 0x21:				/* BRN */
+	case 0x38: case 0x3A: case 0x3C: case 0x3D:	/* PULX, ABX, PSHX, MUL */
+	case 0x83: case 0x93: case 0xA3: case 0xB3:	/* SUBD */
+	case 0xC3: case 0xD3: case 0xE3: case 0xF3:	/* ADDD */
+	case 0xCC: case 0xDC: case 0xEC: case 0xFC:	/* LDD */
+	case 0xDD: case 0xED: case 0xFD:		/* STD */
+	case 0x9D:				/* JSR direct */
+		return 1;
+	}
+	return 0;
+}
+
 void disassemble(struct dcode *dc)
 {
 	long i = 0, n;
@@ -1250,7 +1278,8 @@ void disassemble(struct dcode *dc)
 			i += r->size;
 			continue;
 		}
-		op = m6801_op(dc->bytes[i], hd6301);
+		op = m6800 && m6801_added(dc->bytes[i]) ? &m6800_illegal
+		    : m6801_op(dc->bytes[i], hd6301);
 		n = m6801_oplength(op->mode);
 		ok = op->mode != M_ILL && i + n <= dc->len;
 		/* the operand that may be relocated: after the HD6301's

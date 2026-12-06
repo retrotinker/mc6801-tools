@@ -909,6 +909,11 @@ PUBLIC void pcpu(void)
 		return;
 	symname = operand;	/* errors are shown under the processor */
 	switch (lastexp.offset) {
+	case 6800:
+	case 6802:
+	case 6808:
+		newcpu = CPU_6800;
+		break;
 	case 6801:
 	case 6803:
 		newcpu = CPU_6801;

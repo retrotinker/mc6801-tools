@@ -107,9 +107,12 @@ PUBLIC char UNSTABLE_LABEL[] = "label moved in last pass add -O?";
 
 /* Processor errors. */
 PUBLIC char CPUCLASH[] = "not an MC6801 instruction (use -c 6301)";
+PUBLIC char CPUCLASH00[] = "not an MC6800 instruction";
 PUBLIC char CPUDIFF[] = "a different processor is already chosen";
 PUBLIC char CPULATE[] = "CPU after the first instruction";
 PUBLIC char CPUUNK[] = "unknown processor";
 
 /* Warnings. */
 PUBLIC char SHORTB[] = "short branch would do";
+PUBLIC char CPXFLAGS[] =
+    "flags after CPX: only BEQ and BNE are reliable on the MC6800";

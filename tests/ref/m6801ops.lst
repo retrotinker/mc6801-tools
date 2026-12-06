@@ -1,0 +1,81 @@
+00001                   ; m6801ops.s - the instructions the MC6800 lacks, in every form as01
+00002                   ; takes, assembled with -c 6800: the MC6801's additions and the
+00003                   ; HD6301's, each an error ("not an MC6800 instruction")
+00004                   	DPAGE	5
+00005 0000              	LOC	5
+00006 0000        0002  zp	RMB	2
+00007 0000              	LOC	0
+00008 0000   CC   1234  	ldd	#$1234		; CC
+*****                           ^not an MC6800 instruction
+00009 0003   DC     00> 	ldd	zp		; DC
+*****                           ^not an MC6800 instruction
+00010 0005   EC     04  	ldd	4,x		; EC
+*****                           ^not an MC6800 instruction
+00011 0007   FC   1234  	ldd	$1234		; FC
+*****                           ^not an MC6800 instruction
+00012 000A   DD     00> 	std	zp		; DD
+*****                           ^not an MC6800 instruction
+00013 000C   ED     04  	std	4,x		; ED
+*****                           ^not an MC6800 instruction
+00014 000E   FD   1234  	std	$1234		; FD
+*****                           ^not an MC6800 instruction
+00015 0011   C3   1234  	addd	#$1234		; C3
+*****                           ^not an MC6800 instruction
+00016 0014   D3     00> 	addd	zp		; D3
+*****                           ^not an MC6800 instruction
+00017 0016   E3     04  	addd	4,x		; E3
+*****                           ^not an MC6800 instruction
+00018 0018   F3   1234  	addd	$1234		; F3
+*****                           ^not an MC6800 instruction
+00019 001B   83   1234  	subd	#$1234		; 83
+*****                           ^not an MC6800 instruction
+00020 001E   93     00> 	subd	zp		; 93
+*****                           ^not an MC6800 instruction
+00021 0020   A3     04  	subd	4,x		; A3
+*****                           ^not an MC6800 instruction
+00022 0022   B3   1234  	subd	$1234		; B3
+*****                           ^not an MC6800 instruction
+00023 0025   05         	asld			; 05
+*****                           ^not an MC6800 instruction
+00024 0026   05         	lsld			; 05
+*****                           ^not an MC6800 instruction
+00025 0027   04         	lsrd			; 04
+*****                           ^not an MC6800 instruction
+00026 0028   3D         	mul			; 3D
+*****                           ^not an MC6800 instruction
+00027 0029   3A         	abx			; 3A
+*****                           ^not an MC6800 instruction
+00028 002A   3C         	pshx			; 3C
+*****                           ^not an MC6800 instruction
+00029 002B   38         	pulx			; 38
+*****                           ^not an MC6800 instruction
+00030 002C   21     FE  	brn	*		; 21
+*****                           ^not an MC6800 instruction
+00031 002E   18         	xgdx			; 18
+*****                           ^not an MC6800 instruction
+00032 002F   1A         	slp			; 1A
+*****                           ^not an MC6800 instruction
+00033 0030   7101   00> 	aim	#1,zp		; 71
+*****                           ^not an MC6800 instruction
+00034 0033   6101   04  	aim	#1,4,x		; 61
+*****                           ^not an MC6800 instruction
+00035 0036   7201   00> 	oim	#1,zp		; 72
+*****                           ^not an MC6800 instruction
+00036 0039   6201   04  	oim	#1,4,x		; 62
+*****                           ^not an MC6800 instruction
+00037 003C   7501   00> 	eim	#1,zp		; 75
+*****                           ^not an MC6800 instruction
+00038 003F   6501   04  	eim	#1,4,x		; 65
+*****                           ^not an MC6800 instruction
+00039 0042   7B01   00> 	tim	#1,zp		; 7B
+*****                           ^not an MC6800 instruction
+00040 0045   6B01   04  	tim	#1,4,x		; 6B
+*****                           ^not an MC6800 instruction
+00041 0048   DE     00> 	ldx	zp		; DE: the MC6800's own instructions are fine
+00042 004A   EF     04  	stx	4,x		; EF
+
+Symbols:
+zp                          5 0000 R   
+
+00033 errors
+00000 warnings

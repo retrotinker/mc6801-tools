@@ -1,0 +1,10 @@
+00001                   ; mul.s - a library member for the MC6801 (no -c): MUL
+00002                   	EXPORT	mul8
+00003 0000   3D         mul8	mul
+00004 0001   39         	rts
+
+Symbols:
+mul8                        0 0000 R E 
+
+00000 errors
+00000 warnings

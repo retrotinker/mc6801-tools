@@ -16,9 +16,10 @@
 
 
 /* processors (-c, CPU), as written in the object module header's
-   revision byte; 1 is reserved for the MC6800 */
+   revision byte */
 
 #define CPU_6801	0	/* MC6801/MC6803: the default */
+#define CPU_6800	1	/* MC6800/MC6802/MC6808: no LDD, MUL, JSR direct... */
 #define CPU_6301	2	/* HD6301/HD6303: AIM, OIM, EIM, TIM, XGDX, SLP */
 
 /* booleans */
@@ -130,6 +131,7 @@ enum
 #define PAGE2		(1<<1)	/* page 2 machine op = MNREGBIT | PAGE2 */
 #define REGBIT		(1<<2)	/* register = MNREGBIT | REGBIT */
 #define SIZEBIT		(1<<3)	/* sizing mnemonic = MNREGBIT | SIZEBIT */
+#define M6801BIT	(1<<4)	/* an MC6801 instruction the MC6800 lacks */
 #define SEGM		0x0F	/* 1st 4 bits reused for segment if !MNREGBIT */
 #define RELBIT		(1<<4)	/* relative (= OBJ_A_MASK) */
 #define FORBIT		(1<<5)	/* forward referenced */
