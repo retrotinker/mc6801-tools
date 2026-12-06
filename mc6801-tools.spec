@@ -1,5 +1,5 @@
 Name:           mc6801-tools
-Version:        2.3.0
+Version:        2.4.0
 Release:        1%{?dist}
 Summary:        Assembler, linker and binary utilities for the Motorola MC6801
 
@@ -83,6 +83,16 @@ test -s demo-check/main.wav
 %doc doc/mc6801-tools-manual.pdf demo
 
 %changelog
+* Sun Dec 06 2026 John W. Linville <linville@tuxdriver.com> - 2.4.0-1
+- Update to 2.4.0: the MC6800/MC6802/MC6808 (as01 -c 6800 and the CPU
+  directive): the MC6801's added instructions and the HD6301's are
+  errors, JSR is never direct, and a conditional branch other than BEQ
+  or BNE right after a CPX gets a warning; objects record the MC6800,
+  ld01 marks an executable with the most capable processor its modules
+  need and checks it against the new ld01 -c, and objdump01 shows and
+  disassembles MC6800 modules and executables; the tests need sim6801
+  1.1.0
+
 * Sat Dec 05 2026 John W. Linville <linville@tuxdriver.com> - 2.3.0-1
 - Update to 2.3.0: the HD6301/HD6303 instructions (as01 -c 6301 and the
   CPU directive: XGDX, SLP, AIM, OIM, EIM, TIM), with each object's
