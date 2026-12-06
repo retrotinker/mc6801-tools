@@ -8,7 +8,7 @@ on:
 env:
   # the RPM job's MC6801 simulator: sim6801's release (the check jobs
   # build its master); change it when the spec's BuildRequires moves
-  SIM6801_RPM: https://github.com/retrotinker/sim6801/releases/download/v1.0.0/sim6801-1.0.0-1.fc45.x86_64.rpm
+  SIM6801_RPM: https://github.com/retrotinker/sim6801/releases/download/v1.1.0/sim6801-1.1.0-1.fc45.x86_64.rpm
 
 jobs:
   check:

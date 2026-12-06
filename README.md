@@ -44,7 +44,7 @@ Fedora packages are attached to each
 To build from source, you need a C compiler and `make`:
 
     make
-    make check          # optional: the regression tests (need sim6801)
+    make check          # optional: the regression tests (need sim6801 1.1.0)
     sudo make install
 
 This installs the tools in `/usr/local/m6801-tools`, so add that to

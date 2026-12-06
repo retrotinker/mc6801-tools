@@ -20,7 +20,7 @@ AR=$top/ar/ar01
 OD=$top/ld/objdump01
 OC=$top/ld/objcopy01
 # the MC6801 simulator, from the sim6801 project
-# (https://github.com/retrotinker/sim6801), 1.0.0 or later
+# (https://github.com/retrotinker/sim6801), 1.1.0 or later (-c 6800)
 SIM=$(command -v "${SIM6801:-sim6801}") || {
 	echo "${SIM6801:-sim6801} not found (https://github.com/retrotinker/sim6801)" >&2
 	exit 2
@@ -589,6 +589,10 @@ printf '\001\030\001\076' > illegal.bin
 echo $? > sim-illegal6301.rc
 "$SIM" -c 6301 -a 0 -e 0 illegal.bin > sim-legal6301.run 2>&1
 echo $? > sim-legal6301.rc
+# and the MC6801's MUL ($3D) on the MC6800
+printf '\001\075\001\076' > illegal.bin
+"$SIM" -c 6800 -a 0 -e 0 illegal.bin > sim-illegal6800.run 2>&1
+echo $? > sim-illegal6800.rc
 rm -f illegal.bin
 
 # the library also has file dates in its member headers: keep only the

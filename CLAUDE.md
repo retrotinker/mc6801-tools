@@ -47,9 +47,9 @@ other's tests rebuilt for this CPU to see whether the bug is here too.
 * `make`, `make clean`, `make install` (`PREFIX`, default
   `/usr/local/m6801-tools`; `MANDIR`; `DESTDIR`).
 * `make check`: builds the tools and `tests/sim/casdec`, and runs
-  `tests/run.sh` (803 output files compared with `tests/ref`). Programs
-  run on sim6801 (retrotinker/sim6801, 1.0.0 or later; local clone
-  `~/claude/sim6801`), from `PATH` or `SIM6801=` (e.g.
+  `tests/run.sh` (805 output files compared with `tests/ref`). Programs
+  run on sim6801 (retrotinker/sim6801, 1.1.0 or later, for `-c 6800`;
+  local clone `~/claude/sim6801`), from `PATH` or `SIM6801=` (e.g.
   `make check SIM6801=~/claude/sim6801/build/sim6801`).
 * `tests/run.sh -u`: replace the references with the current outputs.
   Only after checking every changed and new file: explain each change,
@@ -93,8 +93,8 @@ other's tests rebuilt for this CPU to see whether the bug is here too.
 * CI (`.github/workflows/ci.yml`): a build with `-O2 -Wall -Werror`
   then `make check`, with gcc and clang and sim6801 built from its
   master, on every push and PR, and a job in a `fedora:latest` container
-  (with sim6801's release RPM, `SIM6801_RPM`: change it when the spec's
-  `BuildRequires: sim6801` moves) that
+  (with sim6801's release RPM, `SIM6801_RPM`, 1.1.0: change it when the
+  spec's `BuildRequires: sim6801` moves) that
   builds the RPMs from the commit (`git archive`; `%check` runs
   `make check` and builds the demo) and fails unless rpmlint reports
   0 errors and 0 warnings, or if its build log has a compiler warning
