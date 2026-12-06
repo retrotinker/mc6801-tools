@@ -11,7 +11,7 @@ sim6801 is a headless Motorola MC6801/MC6803 simulator in C11 (with `-c 6301`, H
 
 `src/m6801ops.c`/`.h` is a copy of mc6801-tools' `ld/m6801ops.c`/`.h` (which objdump01 uses): keep it identical, so opcodes decode as as01 encodes them; change it there first. The cycle tables are in `sim6801.c`, not in the shared table, and so is the MC6800's subset: `cpu_op()` makes an opcode with no `cycles6800` count illegal for `-c 6800`, so the shared table didn't change for it.
 
-**Status:** version 1.0.0 (`VERSION` in the Makefile, `Version` in `sim6801.spec`; bump both and add a `%changelog` entry together). GitHub: retrotinker/sim6801 (not created yet: the repository is local only, untagged). License MIT.
+**Status:** version 1.1.0, the MC6800 mode (`VERSION` in the Makefile, `Version` in `sim6801.spec`; bump both and add a `%changelog` entry together). GitHub: retrotinker/sim6801; 1.0.0 is tagged `v1.0.0`, 1.1.0 not yet. License MIT.
 
 Requirements: gcc, make; for the tests as01, ld01 and objcopy01 from mc6801-tools 2.3.0 or later on PATH (2.3.0 for `-c 6301` and the long branches in `longbr.s`; Fedora 45's installed package may be older: then put a newer build first on PATH, e.g. `PATH=~/claude/mc6801-tools/as:~/claude/mc6801-tools/ld:$PATH`), python3 and groff.
 
