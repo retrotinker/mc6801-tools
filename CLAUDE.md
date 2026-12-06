@@ -11,6 +11,9 @@ Hitachi HD6301/HD6303), derived from the MC6809 tools of
 Bruce Evans' C compiler (dev86). GitHub: `retrotinker/mc6801-tools`.
 The version is in `VERSION` (and the spec).
 
+- https://datasheets.chipdb.org/Motorola/mc6801_3.pdf
+- https://datasheets.chipdb.org/Hitachi/6301/HD6301V1.pdf
+
 ## Layout
 
 | Path | What |
