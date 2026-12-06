@@ -1,0 +1,22 @@
+00001                   ; count.s - a loop for the MC6800, and the warning about CPX
+00002                           CPU     6800
+00003                           IMPORT  putc
+00004                           ENTRY   start
+00005 0000   CE   0000  start   ldx     #0
+00006 0003   08         loop    inx
+00007 0004   8C   03E8          cpx     #1000
+00008 0007   26     FA          bne     loop            ; Z is right after CPX
+00009 0009   BC   0014>         cpx     limit
+00010 000C   25     F5          blo     loop            ; C isn't: a warning
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00011 000E   86     2A          ldaa    #'*'
+00012 0010   BD   0000>         lbsr    putc            ; imported: JSR extended
+00013 0013   39                 rts
+00014 0014        07D0  limit   fdb     2000
+
+Symbols:
+limit                       0 0014 R   loop                        0 0003 R   
+putc                        0 0000 R I start                       0 0000 R N 
+
+00000 errors
+00001 warnings

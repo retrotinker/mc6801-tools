@@ -1,0 +1,4 @@
+m00main.o: CPU     m6800
+hddef.o: CPU     m6801
+hddef-6301.o: CPU     hd6301
+m00bad.o: CPU     unknown (revision 3)

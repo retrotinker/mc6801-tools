@@ -1,4 +1,5 @@
 ok   bits.s
+ok   count.s
 ok   crt0.s
 ok   jumps.s
 ok   mc10.ld

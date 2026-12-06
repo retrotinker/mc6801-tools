@@ -1,0 +1,24 @@
+00001                   ; m00fcb.s - opcodes the MC6800 lacks, in an MC6800 module (-c 6800):
+00002                   ; objdump01 -d shows them as data, as the MC6800 doesn't have them (each
+00003                   ; is followed by NOPs, $01, where its operand would be)
+00004                   	ENTRY	start
+00005 0000   CE   1234  start	ldx	#$1234		; CE 1234: the MC6800's own
+00006 0003          CC  	fcb	$CC,$01,$01	; LDD #
+00007 0006          DC  	fcb	$DC,$01		; LDD direct
+00008 0008          ED  	fcb	$ED,$01		; STD indexed
+00009 000A          F3  	fcb	$F3,$01,$01	; ADDD extended
+00010 000D          83  	fcb	$83,$01,$01	; SUBD #
+00011 0010          9D  	fcb	$9D,$01		; JSR direct
+00012 0012          04  	fcb	$04,$05,$3D,$3A	; LSRD, ASLD, MUL, ABX
+00013 0016          3C  	fcb	$3C,$38		; PSHX, PULX
+00014 0018          21  	fcb	$21,$01		; BRN
+00015 001A          18  	fcb	$18,$1A		; XGDX, SLP (the HD6301's)
+00016 001C          71  	fcb	$71,$01,$01	; AIM direct
+00017 001F   BD   0020  	jsr	$20		; BD 0020
+00018 0022   39         	rts
+
+Symbols:
+start                       0 0000 R N 
+
+00000 errors
+00000 warnings

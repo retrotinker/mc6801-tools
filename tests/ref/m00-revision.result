@@ -1,0 +1,9 @@
+cpu00.o: 1
+cpu00-6800.o: 1
+cpu68xx.o: 1
+cpu68xx-6808.o: 1
+m00main.o: 1
+m00main-6801.o: 0
+m00sub.o: 1
+mul.o: 0
+m00fcb.o: 1

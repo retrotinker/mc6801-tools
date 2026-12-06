@@ -1,0 +1,10 @@
+00001                   ; jsrlt.s - JSR with a forced direct address: for the MC6800 (-c 6800)
+00002                   ; an error, as it is for JMP on both; for the MC6801, 9D 20
+00003 0000   9D     20  	jsr	<$20
+00004 0002   7E   0020  	jmp	<$20
+*****                                       ^illegal address mode
+
+Symbols:
+
+00001 errors
+00000 warnings

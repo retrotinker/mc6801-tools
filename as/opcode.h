@@ -67,9 +67,19 @@ enum
     LONG,			/* long branches: LBRA, LBSR, LBcc */
 };
 
+/* In the keyword table, a mark on the routine number: an instruction the
+   MC6801 added, which the MC6800 lacks (its routine is shared with MC6800
+   instructions, so the mark is the mnemonic's own); install() makes it
+   M6801BIT in the symbol's data. */
+
+#define M01	0x80
+
 /* Special opcodes. */
 
 # define BRA_OPCODE		0x20
 # define BSR_OPCODE		0x8D
+# define BNE_OPCODE		0x26
+# define BEQ_OPCODE		0x27
+# define CPX_OPCODE		0x8C
 # define JMP_OPCODE		0x7E
 # define JSR_OPCODE		0xBD

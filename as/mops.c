@@ -103,8 +103,10 @@ PRIVATE void doaltind(void)
 	} else if (postb & INDEXBIT)
 		inderror(ILLMOD);	/* e.g. LEAX     $10 */
 	else {
-		/* 6801 memory ops (NEG..CLR, JMP) have no direct mode */
-		if (opcode < 0x80) {
+		/* 6801 memory ops (NEG..CLR, JMP) have no direct mode, nor
+		   has the MC6800's JSR ($8D in the table) */
+		if (opcode < 0x80
+		    || (opcode == (JSR_OPCODE & ~0x30) && cpu == CPU_6800)) {
 			if (byteflag)
 				error(ILLMOD);	/* forced direct is impossible */
 			byteflag = FALSE;

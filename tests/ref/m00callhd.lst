@@ -1,0 +1,12 @@
+00001                   ; callhd.s - an MC6800 module (-c 6800) calling hdsub, in an HD6301
+00002                   ; module (hddef.s, -c 6301)
+00003                   	IMPORT	hdsub
+00004                   	ENTRY	start
+00005 0000   BD   0000> start	jsr	hdsub
+00006 0003   20     FE  	bra	*
+
+Symbols:
+hdsub                       0 0000 R I start                       0 0000 R N 
+
+00000 errors
+00000 warnings

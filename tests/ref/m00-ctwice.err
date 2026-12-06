@@ -1,0 +1,4 @@
+ld01: only one -c is allowed
+usage: ld01 [-MPZdimrsty[-]] [-llib] [-o outfile] [-Ccrt] [-Llibdir] [-Olibfile]
+       [-Ttextaddr] [-Ddataaddr] [-Hheapsize] [-S script] [-A sym=value]
+       [-c cpu] infile...

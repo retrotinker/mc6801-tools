@@ -1,0 +1,34 @@
+00001                   ; jsr.s - JSR and the long branches, assembled with -c 6800 (and
+00002                   ; without, to compare): for the MC6800, JSR to a page-zero address is
+00003                   ; extended, as JMP is on both processors; the long branches become
+00004                   ; BRA, BSR, Bcc, JMP or JSR (extended) as for the MC6801
+00005                   	DPAGE	5
+00006 0000              	LOC	5
+00007 0000        0002  zp	RMB	2		; a page-zero variable
+00008 0000              	LOC	0
+00009                   	IMPORT	ext
+00010             0020  ZERO	EQU	$20
+00011 0000   BD   0020  start	jsr	ZERO		; BD 0020 (MC6801: 9D 20)
+00012 0003   BD   0000> 	jsr	zp		; BD zp (MC6801: 9D zp)
+00013 0006   BD   0030  	jsr	fwd		; BD 0030, a forward reference (MC6801: 9D 30)
+00014 0009   AD     04  	jsr	4,x		; AD 04
+00015 000B   BD   0020  	jsr	>ZERO		; BD 0020
+00016 000E   BD   1234  	jsr	$1234		; BD 1234
+00017 0011   BD   0000> 	jsr	ext		; BD ext
+00018 0014   7E   0020  	jmp	ZERO		; 7E 0020
+00019 0017   8D     10  	lbsr	near		; 8D: BSR
+00020 0019   BD   0000> 	lbsr	ext		; BD ext: JSR extended
+00021 001C   BD   0020  	lbsr	ZERO		; BD 0020: JSR extended, never direct
+00022 001F   7E   0000> 	lbra	ext		; 7E ext: JMP
+00023 0022 23037E 0000> 	lbhi	ext		; 23 03 7E ext: BLS over a JMP
+00024 0027   26     00  	lbne	near		; 26: BNE
+00025 0029   39         near	rts
+00026             0030  fwd	EQU	$30
+
+Symbols:
+ZERO                        0 0020 A   ext                         0 0000 R I 
+fwd                         0 0030 A   near                        0 0029 R   
+start                       0 0000 R   zp                          5 0000 R   
+
+00000 errors
+00000 warnings

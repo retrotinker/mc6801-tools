@@ -48,14 +48,14 @@ PRIVATE void install(register char *keyptr, int data)
 		}
 		symptr = lookup();
 		symptr->type = MNREGBIT;
-		symptr->data = data;
-		symptr->value_reg_or_op.op.routine = *keyptr;
+		symptr->data = data | (*keyptr & M01 ? M6801BIT : 0);
+		symptr->value_reg_or_op.op.routine = *keyptr & ~M01;
 		symptr->value_reg_or_op.op.opcode = keyptr[1];
 		lineptr = (symname = lowcasebuf) + namelength;
 		symptr = lookup();
 		symptr->type = MNREGBIT;
-		symptr->data = data;
-		symptr->value_reg_or_op.op.routine = *keyptr;
+		symptr->data = data | (*keyptr & M01 ? M6801BIT : 0);
+		symptr->value_reg_or_op.op.routine = *keyptr & ~M01;
 		symptr->value_reg_or_op.op.opcode = keyptr[1];
 		keyptr += 2;
 	}

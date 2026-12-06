@@ -16,6 +16,8 @@ ld01 \- linker for MC6801 object files
 .IR dataaddr ]
 .RB [ \-H
 .IR heapsize ]
+.RB [ \-c
+.IR cpu ]
 .RB [ \-C \fIcrt\fP]
 .RB [ \-L \fIlibdir\fP]
 .RB [ \-l \fIlib\fP]
@@ -148,6 +150,30 @@ files.
 Link
 .IR libfile ,
 looking for it in the search directories.
+.TP
+.BI \-c " cpu"
+The processor the program is for, named as for
+.BR "as01 \-c" :
+.BR 6800 ,
+.B 6802
+or
+.B 6808
+(MC6800),
+.B 6801
+or
+.B 6803
+(MC6801), or
+.B 6301
+or
+.B 6303
+(HD6301).
+Each linked module assembled for a more capable processor is an error
+(see DIAGNOSTICS); modules that aren\(aqt linked don\(aqt count.
+Without
+.BR \-c ,
+modules for any processors link together.
+.B \-c
+doesn\(aqt change the executable\(aqs CPU byte (see a.out output).
 .TP
 .B \-d
 Write a headerless memory image: the text segment followed by the data
@@ -553,14 +579,20 @@ if the script sets it.
 .PP
 The header\(aqs CPU byte
 .RB ( a_cpu )
-is
-.B 0x1F
-(MC6801), or
+is the most capable processor any linked module was assembled for
+(the module header\(aqs revision byte): each runs the code of the ones
+before it.
+It is
+.B 0x23
+(MC6800) if every linked module was assembled for the MC6800
+.RB ( "as01 \-c 6800" ;
+revision 1),
 .B 0x27
-(HD6301) if any linked module was assembled for the HD6301
+(HD6301) if any was assembled for the HD6301
 .RB ( "as01 \-c 6301" ;
-the module header\(aqs revision byte is 2): the MC6801\(aqs code runs
-on the HD6301 too.
+revision 2), and
+.B 0x1F
+(MC6801; revision 0) otherwise.
 Only linked modules count, not the rest of a library.
 .SH SEGMENTS
 This is the layout of the default script.
@@ -644,9 +676,15 @@ ld01: main.o: LOC3+$0002 ($5002) is not in page zero ($00\-$ff), at $e005
 .PP
 A linked module whose header names a processor
 .B ld01
-doesn\(aqt know (a revision byte other than 0 or 2) is an error, as in
+doesn\(aqt know (a revision byte other than 0, 1 or 2) is an error, as in
 \(lqlibx.a(new.o): unknown processor (revision 5) in the module
 header\(rq.
+.PP
+With
+.BR \-c ,
+each linked module assembled for a more capable processor is an error,
+naming the module (or library member), as in
+\(lqlibnum.a(mul.o) needs the MC6801 (linking for the MC6800)\(rq.
 .PP
 Initialized data in a module\(aqs location counter that the script puts
 in a

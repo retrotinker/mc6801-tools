@@ -7,6 +7,7 @@
 #include "byteord.h"
 #include "type.h"
 #include "globvar.h"
+#include "obj.h"
 #include "script.h"
 
 #define MAX_LIBS	5	/* maximum number of -L directories */
@@ -16,6 +17,7 @@ PUBLIC bin_off_t data_base_value = 0;	/* XXX */
 PUBLIC int data_base_given;		/* -D (0 is an address) */
 PUBLIC bin_off_t heap_top_value = 0;	/* XXX */
 PUBLIC int headerless = 0;
+PUBLIC int link_cpu = -1;		/* -c: the processor, or -1 for any */
 PUBLIC char hexdigit[] = "0123456789abcdef";
 
 PRIVATE bool_t flag[128];
@@ -25,6 +27,7 @@ PRIVATE int lastlib = 0;
 
 FORWARD char *buildname P((char *pre, char *mid, char *suf));
 FORWARD char *expandlib P((char *fn));
+FORWARD int getcpu P((char *str));
 FORWARD bin_off_t getaddr P((char *str, char *message));
 
 PRIVATE char *buildname(char *pre, char *mid, char *suf)
@@ -56,6 +59,22 @@ PRIVATE bin_off_t getaddr(char *str, char *message)
 	if (errno != 0 || end == str || *end != 0 || value > 0xFFFF)
 		use_error(message);
 	return (bin_off_t) value;
+}
+
+/* a processor, named as for as01 -c */
+
+PRIVATE int getcpu(char *str)
+{
+	if (strcmp(str, "6800") == 0 || strcmp(str, "6802") == 0
+	    || strcmp(str, "6808") == 0)
+		return OBJ_CPU_M6800;
+	if (strcmp(str, "6801") == 0 || strcmp(str, "6803") == 0)
+		return OBJ_CPU_M6801;
+	if (strcmp(str, "6301") == 0 || strcmp(str, "6303") == 0)
+		return OBJ_CPU_HD6301;
+	use_error(buildname("unknown processor ", str,
+			    " (use 6800, 6802, 6808, 6801, 6803, 6301 or 6303)"));
+	return -1;
 }
 
 PRIVATE char *expandlib(char *fn)
@@ -132,6 +151,13 @@ PUBLIC int main(int argc, char **argv)
 				if (scriptfile != NUL_PTR)
 					use_error("only one -S is allowed");
 				scriptfile = arg[2] == 0 ? argv[argn] : arg + 2;
+				break;
+			case 'c':	/* the processor the program is for */
+				if (arg[2] == 0 && ++argn >= argc)
+					usage();
+				if (link_cpu >= 0)
+					use_error("only one -c is allowed");
+				link_cpu = getcpu(arg[2] == 0 ? argv[argn] : arg + 2);
 				break;
 			case 'A':	/* define a symbol */
 				if (arg[2] == 0 && ++argn >= argc)

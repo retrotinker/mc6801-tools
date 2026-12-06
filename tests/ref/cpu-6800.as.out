@@ -1,1 +1,9 @@
-as01: unknown processor 6800 (use 6801, 6803, 6301 or 6303)
+00003                   	CPU	6303
+*****                                   ^a different processor is already chosen
+00004                   	CPU	6301		; the same processor again
+*****                                   ^a different processor is already chosen
+00005 0000   18         	xgdx
+*****                           ^not an MC6800 instruction
+
+00003 errors
+00000 warnings

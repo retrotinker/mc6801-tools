@@ -1,0 +1,3 @@
+branch to itself at 105E after 53 instructions
+A=C0 B=03 X=0001 SP=00FF CC=C0
+0080: C5 C0 C9 CA C0 00 01 03

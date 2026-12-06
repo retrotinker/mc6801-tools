@@ -1,0 +1,79 @@
+00007 0003   22     FE  	bhi	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00009 0008   23     FE  	bls	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00011 000D   24     FE  	bcc	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00013 0012   24     FE  	bhs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00015 0017   25     FE  	bcs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00017 001C   25     FE  	blo	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00023 002B   28     FE  	bvc	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00025 0030   29     FE  	bvs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00027 0035   2A     FE  	bpl	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00029 003A   2B     FE  	bmi	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00031 003F   2C     FE  	bge	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00033 0044   2D     FE  	blt	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00035 0049   2E     FE  	bgt	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00037 004E   2F     FE  	ble	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00044 005D   22     FE  	lbhi	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00046 0062   23     FE  	lbls	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00048 0067   24     FE  	lbcc	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00050 006C   24     FE  	lbhs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00052 0071   25     FE  	lbcs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00054 0076   25     FE  	lblo	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00060 0085   28     FE  	lbvc	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00062 008A   29     FE  	lbvs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00064 008F   2A     FE  	lbpl	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00066 0094   2B     FE  	lbmi	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00068 0099   2C     FE  	lbge	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00070 009E   2D     FE  	lblt	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00072 00A3   2E     FE  	lbgt	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00074 00A8   2F     FE  	lble	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00080 00B7 24037E 0000> 	lbcs	ext		; warned: the long form
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00085 00C6   25     FE  	bcs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00087 00CA   25     FE  	bcs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00089 00CF   25     FE  	bcs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00091 00D4   25     FE  	bcs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00094 00D9   25     FE  here	bcs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00097 00DE   25     FE  	bcs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00101 00E3   25     FE  	bcs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00104 00E8   25     FE  	bcs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+00124 0102   25     FE  	bcs	*		; warned
+*****                           ^flags after CPX: only BEQ and BNE are reliable on the MC6800
+
+00000 errors
+00038 warnings

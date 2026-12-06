@@ -24,9 +24,12 @@ convert the results.
 * **Page zero.** Variables that a script puts in the MC6801's internal
   RAM get short direct addressing (`DPAGE`), and the linker checks that
   they really are in page zero.
-* **The HD6301 too.** `as01 -c 6301` adds the Hitachi HD6301/HD6303's
-  instructions (`AIM`, `OIM`, `EIM`, `TIM`, `XGDX`, `SLP`); objects and
-  programs record which processor they need.
+* **The HD6301 and the MC6800 too.** `as01 -c 6301` adds the Hitachi
+  HD6301/HD6303's instructions (`AIM`, `OIM`, `EIM`, `TIM`, `XGDX`,
+  `SLP`); `as01 -c 6800` keeps to the MC6800/MC6802/MC6808's, and warns
+  about a branch its `CPX` can't support. Objects and programs record
+  which processor they need, and `ld01 -c` checks a program needs no
+  more than its processor has.
 * **Uninitialized data** (`.BSS`, common blocks) takes no space in the
   program file.
 * **Tested by running.** `make check` compares over 500 outputs of the

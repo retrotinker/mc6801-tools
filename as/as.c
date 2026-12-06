@@ -107,12 +107,15 @@ PRIVATE unsigned char cpuname(char *name)
 {
 	if (strcmp(name, "6801") == 0 || strcmp(name, "6803") == 0)
 		return CPU_6801;
+	if (strcmp(name, "6800") == 0 || strcmp(name, "6802") == 0
+	    || strcmp(name, "6808") == 0)
+		return CPU_6800;
 	if (strcmp(name, "6301") == 0 || strcmp(name, "6303") == 0)
 		return CPU_6301;
 	outfd = STDOUT;		/* where as_abort() writes */
 	writes("as01: unknown processor ");
 	writes(name);
-	writesn(" (use 6801, 6803, 6301 or 6303)");
+	writesn(" (use 6800, 6802, 6808, 6801, 6803, 6301 or 6303)");
 	exit(1);
 }
 
@@ -141,6 +144,7 @@ PUBLIC void initp1p2(void)
 	cpu = cpu_option;	/* a CPU directive applies from where it is */
 	cpu_chosen = cpu_given;
 	instr_seen = FALSE;
+	cpx_before = FALSE;
 	ifflag = TRUE;
 	pedata = UNDBIT;	/* program entry point not defined */
 	blockstak = hid_blockstak + MAXBLOCK;

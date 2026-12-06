@@ -1,0 +1,10 @@
+00001                   ; cpu.s - a CPU directive at the top chooses the MC6800 without -c (and
+00002                   ; with -c 6800 too; with -c 6801 or 6301 it is an error): the JSR is
+00003                   ; extended
+00004                   	CPU	6800
+00005 0000   BD   0020  	jsr	$20
+
+Symbols:
+
+00000 errors
+00000 warnings
