@@ -1,0 +1,13 @@
+00001                   * starcomm.s - comments starting with * in the first column, as the man
+00002                   * page has them: quiet, like ; and ! ones (as01 printed each, as if it
+00003                   * were a warning)
+00004                   	ENTRY	start
+00005 0000   39         start	RTS
+00006                   * and after code
+00007 0001   39         	RTS
+
+Symbols:
+start                       0 0000 R N 
+
+00000 errors
+00000 warnings
