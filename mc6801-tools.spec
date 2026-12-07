@@ -1,5 +1,5 @@
 Name:           mc6801-tools
-Version:        2.4.0
+Version:        2.5.0
 Release:        1%{?dist}
 Summary:        Assembler, linker and binary utilities for the Motorola MC6801
 
@@ -113,6 +113,16 @@ test -s demo-check/main.wav
 %{_mandir}/man1/sim6801.1*
 
 %changelog
+* Sun Dec 06 2026 John W. Linville <linville@tuxdriver.com> - 2.5.0-1
+- Update to 2.5.0: sim6801, the MC6801/HD6301/MC6800 simulator the tests
+  run programs on, is part of mc6801-tools again (it was its own project,
+  retrotinker/sim6801, from 2.3.0 to its 1.1.0), with its history: it is
+  built with the tools' instruction table, has their version (sim6801
+  --version prints it like as01 -v), and its tests run in make check
+- New sim6801 subpackage (MIT), with the command, its man page and
+  manual, replacing the standalone sim6801 package; no BuildRequires on
+  sim6801 any more
+
 * Sun Dec 06 2026 John W. Linville <linville@tuxdriver.com> - 2.4.0-1
 - Update to 2.4.0: the MC6800/MC6802/MC6808 (as01 -c 6800 and the CPU
   directive): the MC6801's added instructions and the HD6301's are
