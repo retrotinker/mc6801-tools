@@ -1,9 +1,9 @@
 /*
  * sim6801 - a headless MC6801 simulator for tests (and, with -c 6301, an
- * HD6301 one, with -c 6800 an MC6800 one).  It was the regression tests'
- * simulator in mc6801-tools, split out of it with its history;
- * m6801ops.c/.h are a copy of mc6801-tools' ld/m6801ops.c/.h, kept in
- * step with it.
+ * HD6301 one, with -c 6800 an MC6800 one), part of mc6801-tools: it
+ * runs the programs of the regression tests, and decodes opcodes with
+ * the instruction table objdump01 uses (ld/m6801ops.c/.h), so it decodes
+ * every opcode as as01 encodes it.
  *
  * Loads programs (Motorola S-records, Intel hex, or raw binaries at -a;
  * several files, each loaded over the ones before), runs them from the
@@ -1366,7 +1366,8 @@ int main(int argc, char **argv)
 			return 0;
 		}
 		if (strcmp(opt, "--version") == 0) {
-			printf("sim6801 %s\n", SIM6801_VERSION);
+			/* in the format of as01 -v and ld01 -v */
+			printf("sim6801 version: %s\n", VERSION);
 			return 0;
 		}
 		if (strcmp(opt, "-t") == 0) {

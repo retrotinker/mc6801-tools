@@ -8,9 +8,11 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BUILD=$ROOT/build
 SIM=$BUILD/sim6801
 OUT=$BUILD/tests
-AS01=${AS01:-as01}
-LD01=${LD01:-ld01}
-OBJCOPY01=${OBJCOPY01:-objcopy01}
+# the tools are mc6801-tools' own, built beside the simulator
+TOP=$(cd "$ROOT/.." && pwd)
+AS01=${AS01:-$TOP/as/as01}
+LD01=${LD01:-$TOP/ld/ld01}
+OBJCOPY01=${OBJCOPY01:-$TOP/ld/objcopy01}
 
 pass=0
 fail=0
