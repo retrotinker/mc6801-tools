@@ -4,15 +4,18 @@ Release:        1%{?dist}
 Summary:        Assembler, linker and binary utilities for the Motorola MC6801
 
 # ld/objcopy.c is GPL-2.0-only, ar/ar.c is GPL-2.0-or-later,
-# ld/x86_aout.h is LGPL-2.0-or-later, and the rest is under the GPLv2 in COPYING.
+# ld/x86_aout.h is LGPL-2.0-or-later, and the rest is under the GPLv2 in
+# COPYING, except sim6801/ (MIT, sim6801/LICENSE), which is packaged in
+# its own subpackage.
 License:        GPL-2.0-only AND GPL-2.0-or-later AND LGPL-2.0-or-later
 URL:            https://github.com/retrotinker/mc6801-tools
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
 BuildRequires:  gcc
 BuildRequires:  make
-# the regression tests (%%check) run programs on it (1.1.0: -c 6800)
-BuildRequires:  sim6801 >= 1.1.0
+# for %%check: sim6801's own tests
+BuildRequires:  python3
+BuildRequires:  groff-base
 
 %description
 Unix-style development tools for the Motorola MC6801 and MC6803
@@ -40,11 +43,30 @@ The user's manual for the mc6801-tools assembler, linker and binary
 utilities, as a PDF, and a small modular demo program for the Tandy
 MC-10 that shows how the tools are used together.
 
+%package -n sim6801
+Summary:        Headless Motorola 6801, 6800 and Hitachi 6301 simulator for tests
+# sim6801/ is MIT; it is built with mc6801-tools' instruction table,
+# ld/m6801ops.c/.h, which sim6801 1.x also distributed under MIT.
+License:        MIT
+
+%description -n sim6801
+sim6801 is a command-line simulator for the Motorola MC6801/MC6803, the
+Hitachi HD6301/HD6303 and the Motorola MC6800/MC6802/MC6808. It loads
+S-records, Intel hex or raw binary files, runs them with no display, and
+reports the result through standard output and its exit status, which
+makes it a good fit for automated tests.
+
+It emulates the complete instruction sets, IRQ and NMI, each processor's
+cycle counts, and a small memory-mapped I/O block with a timer and a cycle
+counter, compatible with sim6809's.
+
 %prep
 %autosetup
 
 %build
-%make_build CFLAGS="%{build_cflags}" LDFLAGS="%{build_ldflags}"
+# (WERROR= keeps sim6801's -Wall -Wextra but not -Werror, for compilers
+# newer than the code)
+%make_build CFLAGS="%{build_cflags}" LDFLAGS="%{build_ldflags}" WERROR=
 
 %install
 %make_install PREFIX=%{_bindir} MANDIR=%{_mandir}
@@ -52,8 +74,10 @@ MC-10 that shows how the tools are used together.
 %check
 test "$(as/as01 -v)" = "as01 version: v%{version}"
 test "$(ld/ld01 -v)" = "ld01 version: v%{version}"
-# The regression tests.
-%make_build check
+test "$(sim6801/build/sim6801 --version)" = "sim6801 version: v%{version}"
+# The regression tests, on the simulator just built, and the simulator's
+# own tests.
+%make_build check WERROR=
 # Build the demo program with the new tools, in a copy so that the
 # packaged demo stays clean.
 cp -a demo demo-check
@@ -81,6 +105,12 @@ test -s demo-check/main.wav
 %files doc
 %license COPYING
 %doc doc/mc6801-tools-manual.pdf demo
+
+%files -n sim6801
+%license sim6801/LICENSE
+%doc sim6801/README.md sim6801/docs/sim6801.pdf
+%{_bindir}/sim6801
+%{_mandir}/man1/sim6801.1*
 
 %changelog
 * Sun Dec 06 2026 John W. Linville <linville@tuxdriver.com> - 2.4.0-1
