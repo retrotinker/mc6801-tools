@@ -1,4 +1,4 @@
-.TH SIM6801 1 2026-12-06 sim6801 "sim6801 Manual"
+.TH SIM6801 1 2026-12-06 mc6801-tools "mc6801-tools Manual"
 .SH NAME
 sim6801 \- headless Motorola 6801, 6800 and Hitachi 6301 simulator
 .SH SYNOPSIS
@@ -157,7 +157,7 @@ instead of running them.
 Print a summary of the options and exit.
 .TP
 .B \-\-version
-Print the version and exit.
+Print the version (mc6801-tools') and exit.
 .SH I/O BLOCK
 With
 .BI \-\-io " base\fR,"
@@ -242,4 +242,7 @@ sim6801 \-c 6800 \-\-io 0xFF00 \-\-cycles prog.srec
 .BR objdump01 (1),
 .BR sim6809 (1).
 The full manual is
-.IR docs/sim6801.md .
+.I sim6801/docs/sim6801.md
+in mc6801-tools' sources (also as a PDF, installed with
+.BR sim6801 's
+documentation).

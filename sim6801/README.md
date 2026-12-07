@@ -8,14 +8,15 @@ no display, and reports the result through standard output and its exit
 status. That makes it a good fit for automated tests, scripts and
 continuous integration.
 
-It was the regression tests' simulator in
-[mc6801-tools](https://github.com/retrotinker/mc6801-tools) (the as01
-assembler and ld01 linker), split out of it with its history, and it is
-compatible with [sim6809](https://github.com/retrotinker/sim6809), which
-runs the test programs of the plm09 PL/M compiler, so that plm01, its fork
-for the 6801/6303 family, can run the same tests. `src/m6801ops.c`/`.h` is
-a copy of mc6801-tools' `ld/m6801ops.c`/`.h`, kept in step with it, so
-opcodes decode as as01 encodes them.
+It is part of mc6801-tools (the as01 assembler, ld01 linker and their
+companions), whose regression tests run on it. It was a project of its
+own from mc6801-tools 2.3.0 until 2.5.0 (sim6801 1.0.0 and 1.1.0), and
+has mc6801-tools' version since. It is compatible with
+[sim6809](https://github.com/retrotinker/sim6809), which runs the test
+programs of the plm09 PL/M compiler, so that plm01, its fork for the
+6801/6303 family, can run the same tests. It decodes opcodes with
+mc6801-tools' own instruction table, `ld/m6801ops.c`/`.h`, which
+`objdump01 -d` uses too, so opcodes decode as as01 encodes them.
 
 Features:
 
@@ -40,16 +41,19 @@ Features:
 
 ## Building
 
-`sim6801` is plain C11 with no dependencies beyond the C library:
+`sim6801` is plain C11 with no dependencies beyond the C library. It is
+built, tested and installed with the rest of mc6801-tools, from the top
+of the source tree:
 
 ```
-make                  # build/sim6801
-make test             # self-tests; need as01, ld01 and objcopy01 from
-                      # mc6801-tools 2.3.0 or later on PATH, python3, groff
-make install          # PREFIX=/usr/local, BINDIR, MANDIR, DESTDIR
-make rpm              # Fedora RPM and SRPM in build/rpm
-make docs             # docs/sim6801.pdf from docs/sim6801.md (pandoc, xelatex)
+make                  # the tools, and sim6801/build/sim6801
+make check            # the tools' regression tests, then sim6801's own
+                      # (make -C sim6801 test: need python3 and groff)
+make install          # PREFIX=/usr/local/m6801-tools, MANDIR, DESTDIR
+make -C doc           # sim6801/docs/sim6801.pdf too (pandoc, LaTeX)
 ```
+
+mc6801-tools' Fedora spec packages it as the `sim6801` subpackage.
 
 ## Usage
 
@@ -72,4 +76,5 @@ The full manual is [docs/sim6801.md](docs/sim6801.md) (also as
 
 ## License
 
-MIT; see [LICENSE](LICENSE).
+MIT; see [LICENSE](LICENSE). (The rest of mc6801-tools is under the GPL;
+see `COPYING` at the top of the tree.)

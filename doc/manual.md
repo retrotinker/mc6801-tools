@@ -28,6 +28,7 @@ such as the Tandy MC-10. They run on Linux and other Unix-like systems.
 | `ar01` | Archiver: collects object modules into libraries |
 | `objdump01` | Displays the contents of executables; also installed as `nm01` and `size01` |
 | `objcopy01` | Converts executables into S-records, Intel hex, raw binaries and cassette images |
+| `sim6801` | Simulator: runs MC6801, HD6301 and MC6800 programs with no display, for tests (described in its own manual) |
 
 ## Why a linker?
 
@@ -80,11 +81,21 @@ From the top of the source tree:
 $ make
 ```
 
-This builds `ar/ar01`, `as/as01`, `ld/ld01`, `ld/objdump01` and
-`ld/objcopy01`. The build stops at the first error.
+This builds `ar/ar01`, `as/as01`, `ld/ld01`, `ld/objdump01`,
+`ld/objcopy01` and the simulator, `sim6801/build/sim6801`. The build
+stops at the first error.
 
-The version number, which `as01 -v` and `ld01 -v` print, is taken from
-the `VERSION` file at the top of the source tree.
+The version number, which `as01 -v`, `ld01 -v` and `sim6801 --version`
+print, is taken from the `VERSION` file at the top of the source tree.
+
+`make check` runs the regression tests: it builds and links many
+programs, compares the results with reference copies, runs programs on
+the simulator, and then runs the simulator's own tests (which need
+`python3` and `groff`).
+
+The simulator is described in its own manual, `sim6801/docs/sim6801.md`
+(and `sim6801.pdf` beside it); it is under the MIT license
+(`sim6801/LICENSE`), the rest of the tools under the GPL.
 
 ## Installing
 
@@ -112,9 +123,10 @@ $ export PATH=$PATH:/usr/local/m6801-tools
 
 ## Manual pages
 
-Each tool has a manual page in `doc/man`. `make install` installs them
-(see above), with `nm01` and `size01` as links to the `objdump01`
-page. To install only the manual pages, use:
+Each tool has a manual page in `doc/man` (`sim6801`'s is in
+`sim6801/docs/man`). `make install` installs them (see above), with
+`nm01` and `size01` as links to the `objdump01` page. To install only
+the manual pages, use:
 
 ```
 $ sudo make install-man
@@ -134,6 +146,9 @@ $ make            # build the tools first
 $ cd doc
 $ make
 ```
+
+The same `make` rebuilds the simulator's manual,
+`sim6801/docs/sim6801.pdf`, and the design documents in `doc/design`.
 
 # Getting Started
 
