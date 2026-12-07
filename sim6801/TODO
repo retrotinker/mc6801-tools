@@ -1,0 +1,2 @@
+- Add mc10-compatible graphics output to sim6801
+- MC6800 (-c 6800): its undocumented opcodes (illegal opcodes now) and the one-cycle delay in clearing I, if a program ever needs them

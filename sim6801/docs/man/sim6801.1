@@ -1,0 +1,245 @@
+.TH SIM6801 1 2026-12-06 sim6801 "sim6801 Manual"
+.SH NAME
+sim6801 \- headless Motorola 6801, 6800 and Hitachi 6301 simulator
+.SH SYNOPSIS
+.B sim6801
+.RI [ options ]
+.IR file ...
+.br
+.B sim6801 \-\-io
+.I base
+.RI [ options ]
+.IR file ...
+.SH DESCRIPTION
+.B sim6801
+runs a program for the Motorola MC6801/MC6803 (or, with
+.BR "\-c 6301" ,
+the Hitachi HD6301/HD6303, or with
+.BR "\-c 6800" ,
+the Motorola MC6800, MC6802 and MC6808) without a display: the complete instruction
+set, interrupts, and each processor\(aqs cycle counts from its data
+sheet.
+It loads Motorola S\-records (S1 and S9; S0 and S5 are ignored), Intel hex
+(data, end of file, extended address 0 and start address records) and raw
+binary files
+.RB ( \-a ),
+several of them in order, each over the ones before, and starts at
+.BR \-e ,
+the last start address a file gives, or the reset vector ($FFFE).
+Memory is 64 KB of RAM, all zero at the start; the MC6801\(aqs internal
+registers ($00\-$1F) are ordinary memory.
+.PP
+Without
+.BR \-\-io ,
+the program runs until it stops (see EXIT STATUS), and then
+.B sim6801
+prints why and where it stopped, the registers and any
+.B \-d
+ranges on standard output, for tests that compare them.
+With
+.BR \-\-io ,
+a 16\-byte I/O block gives the program character input and output, an exit
+status, interrupt lines, a timer and a cycle counter, as
+.BR sim6809 (1)\(aqs
+does; standard output is then the program\(aqs, and the report goes to
+standard error.
+.SH OPTIONS
+Numbers are C\-style (decimal,
+.B 0x
+hex or octal with a leading 0), or hex after
+.BR $ .
+Options and files may come in any order.
+.TP
+.BI \-a " addr"
+Load the next file as a raw binary at
+.IR addr .
+Other files are S\-records, or Intel hex if they start with a colon.
+.TP
+.BI \-c " cpu"
+The processor:
+.B 6801
+or
+.B 6803
+(the default),
+.B 6301
+or
+.B 6303
+(the HD6301: its instructions XGDX, SLP, AIM, OIM, EIM and TIM, which are
+illegal opcodes otherwise, and its cycle counts), or
+.BR 6800 ,
+.B 6802
+or
+.B 6808
+(the MC6800: the instructions the MC6801 added, LDD, STD, ADDD, SUBD,
+ASLD, LSRD, MUL, ABX, PSHX, PULX, BRN and JSR direct, are illegal
+opcodes; CPX sets Z from the 16\-bit compare but N and V from the high
+bytes alone, and leaves C unchanged; and its cycle counts).
+An unknown
+.I cpu
+is a usage error.
+.TP
+.BI \-e " addr\fR, \fP" \-\-entry " addr"
+Start at
+.IR addr .
+.TP
+.B \-\-reset
+Start at the address in the reset vector ($FFFE), even if a file gives a
+start address.
+.TP
+.BI \-\-rom " addr"
+Memory from
+.I addr
+to $FFFF is ROM: the program\(aqs writes to it are ignored (the files
+are still loaded there).
+.TP
+.BI \-\-io " base"
+Put the I/O block at
+.I base
+(at most $FFF0; there is none without this option), and use the exit
+statuses of
+.BR sim6809 (1).
+.TP
+.BI \-s " addr"
+The initial stack pointer (default $00FF).
+.TP
+.BI \-r " addr"
+Call the program as a subroutine: push
+.I addr
+as its return address, and stop when it returns there.
+.TP
+.BI \-x " addr"
+Stop when execution reaches
+.IR addr .
+Repeatable.
+.TP
+.BI \-p " addr"
+Character output: when execution reaches
+.IR addr ,
+write the character in A (CR as a newline) to standard output and
+return, as the MC\-10 ROM\(aqs output routine does.
+Repeatable.
+.TP
+.BI \-w " addr" = word
+Store a 16\-bit word at
+.I addr
+after loading.
+Repeatable.
+.TP
+.BI \-n " count"
+Stop after
+.I count
+instructions.
+Without it, running for 10,000,000 instructions is an error; with
+.BR \-\-io ,
+the limit is 100,000,000.
+.TP
+.BI \-d " from" \- to
+After the run, dump memory from
+.I from
+to
+.IR to .
+Repeatable.
+.TP
+.B \-t
+Trace each instruction on standard error before it runs: its address,
+opcode, mnemonic and operand, the registers and the cycles run so far
+.RB ( CYC= ).
+.TP
+.B \-\-cycles
+At the end, print the number of cycles and instructions run on standard
+error.
+.TP
+.B \-L
+List the loaded bytes as instructions (address, opcode, mnemonic)
+instead of running them.
+.TP
+.BR \-h ", " \-\-help
+Print a summary of the options and exit.
+.TP
+.B \-\-version
+Print the version and exit.
+.SH I/O BLOCK
+With
+.BI \-\-io " base\fR,"
+the 16 bytes from
+.I base
+are registers (offsets from
+.IR base ):
+.TP
+.B +0
+Write: a character to standard output.
+.TP
+.B +1
+Read: the next character of standard input, or 0 at its end.
+.TP
+.B +2
+Write: stop, with this byte as the exit status (when the instruction
+finishes; only the first write counts).
+.TP
+.BR +4 ", " +5
+Write: print (+4) \(mu 256 + (+5) in decimal and a newline; the write to
++5 prints it.
+.TP
+.B +6
+Write: assert interrupt lines: bit 0 IRQ (held until released), bit 2
+NMI (one NMI); bit 1, the 6809\(aqs FIRQ, is ignored.
+Read: the asserted lines (bit 0).
+.TP
+.B +7
+Write: release the lines.
+.TP
+.BR +8 ", " +9
+Write: start the timer: every (+8) \(mu 256 + (+9) instructions (or
+cycles) it asserts its lines; 0 stops it.
+.TP
+.B +10
+Write: the lines the timer asserts (default IRQ).
+.TP
+.B +11
+Write: 1 = the timer counts cycles, 0 = instructions (the default).
+.TP
+.BR +12 \- +15
+Read: the cycle counter, big\-endian; reading +12 latches all four bytes.
+.PP
+Interrupts stack the whole state (7 bytes), set I and go through $FFF8
+(IRQ) or $FFFC (NMI); NMI comes first.
+WAI stacks the state and waits for an interrupt; SLP (HD6301) waits for
+one without stacking, and an asserted but masked IRQ ends it too.
+.SH EXIT STATUS
+Without
+.BR \-\-io :
+0 if the program stopped at a
+.B \-x
+or
+.B \-r
+address, at a branch or jump to itself, WAI or SLP with no interrupt to
+come, or after
+.B \-n
+instructions; 1 on an illegal opcode, after 10,000,000 instructions
+without
+.BR \-n ,
+or on a usage or load error.
+.PP
+With
+.BR \-\-io :
+the byte the program wrote to +2; 0 if it stopped otherwise as above;
+124 at the instruction limit
+.RB ( \-n ,
+or 100,000,000); 125 on an illegal opcode; 2 on a usage or load error.
+.SH EXAMPLES
+.EX
+as01 \-b hello.bin hello.s
+sim6801 \-\-io 0xFF00 \-a 0x1000 \-e 0x1000 hello.bin
+sim6801 \-a 0x1000 \-e 0x1000 \-d 0x80\-0x8F test.bin
+sim6801 \-\-io 0xFF00 \-\-rom 0xE000 prog.srec rom.srec
+sim6801 \-c 6301 \-t \-n 100 prog.srec
+sim6801 \-c 6800 \-\-io 0xFF00 \-\-cycles prog.srec
+.EE
+.SH SEE ALSO
+.BR as01 (1),
+.BR ld01 (1),
+.BR objcopy01 (1),
+.BR objdump01 (1),
+.BR sim6809 (1).
+The full manual is
+.IR docs/sim6801.md .
