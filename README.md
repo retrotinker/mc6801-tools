@@ -131,4 +131,5 @@ in the
 GNU General Public License, version 2 (see `COPYING`); a few files are
 under the GPL version 2 or later, or the LGPL version 2 or later, as
 their notices say. The simulator, `sim6801/`, is under the MIT license
-(see `sim6801/LICENSE`).
+(see `sim6801/LICENSE`), as is the instruction table it shares with
+`objdump01`, `ld/m6801ops.c` and `ld/m6801ops.h`.

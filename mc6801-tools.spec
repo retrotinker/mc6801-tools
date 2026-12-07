@@ -4,10 +4,11 @@ Release:        1%{?dist}
 Summary:        Assembler, linker and binary utilities for the Motorola MC6801
 
 # ld/objcopy.c is GPL-2.0-only, ar/ar.c is GPL-2.0-or-later,
-# ld/x86_aout.h is LGPL-2.0-or-later, and the rest is under the GPLv2 in
-# COPYING, except sim6801/ (MIT, sim6801/LICENSE), which is packaged in
-# its own subpackage.
-License:        GPL-2.0-only AND GPL-2.0-or-later AND LGPL-2.0-or-later
+# ld/x86_aout.h is LGPL-2.0-or-later, ld/m6801ops.c/.h (objdump01's and
+# sim6801's instruction table) are MIT, and the rest is under the GPLv2
+# in COPYING, except sim6801/ (MIT, sim6801/LICENSE), which is packaged
+# in its own subpackage.
+License:        GPL-2.0-only AND GPL-2.0-or-later AND LGPL-2.0-or-later AND MIT
 URL:            https://github.com/retrotinker/mc6801-tools
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
@@ -45,8 +46,8 @@ MC-10 that shows how the tools are used together.
 
 %package -n sim6801
 Summary:        Headless Motorola 6801, 6800 and Hitachi 6301 simulator for tests
-# sim6801/ is MIT; it is built with mc6801-tools' instruction table,
-# ld/m6801ops.c/.h, which sim6801 1.x also distributed under MIT.
+# sim6801/ is MIT, and so is the instruction table it is built with,
+# ld/m6801ops.c/.h (their notices say so).
 License:        MIT
 
 %description -n sim6801

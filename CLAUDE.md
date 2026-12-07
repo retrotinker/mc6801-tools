@@ -38,6 +38,8 @@ compiled into `sim6801` too (`sim6801/Makefile`), so the simulator and
 `objdump01 -d` decode every opcode as `as01` encodes it (`allops.s`
 checks it). Until 2.5.0 sim6801 had a copy of it. The cycle tables and
 the MC6800's subset are in `sim6801.c`, not in the shared table.
+Both files carry an MIT notice (the sim6801 subpackage is MIT, and the
+main package's `License:` includes MIT for them): keep it.
 
 ## Shared code with bcc09
 
