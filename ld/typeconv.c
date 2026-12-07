@@ -18,15 +18,12 @@ void xxerr(char *x)
 	}
 }
 
-static int no_swap = 1;
-
 static int long_off[4] = { 0, 1, 2, 3 };
 static int int_off[2] = { 0, 1 };
 
 PUBLIC bool_pt typeconv_init(bool_pt big_endian, bool_pt long_big_endian)
 {
 	int i;
-	no_swap = (!big_endian && !long_big_endian);
 
 	for (i = 0; i < 4; i++)
 		long_off[i] = i;

@@ -41,7 +41,6 @@ PRIVATE char *trelbufptr;	/* text relocation output buffer ptr */
 PRIVATE char *trelbuftop;	/* text relocation output buffer top */
 PRIVATE int trelfd;		/* text relocation output file descriptor */
 #endif
-PRIVATE unsigned warncount;	/* count of warnings */
 
 FORWARD void errexit P((char *message));
 FORWARD void flushout P((void));
@@ -470,7 +469,6 @@ PUBLIC void prematureeof(void)
 PUBLIC void redefined(char *name, char *message, char *archentry,
 		      char *deffilename, char *defarchentry)
 {
-	++warncount;
 	refer();
 	putstr("warning: ");
 	putstr(name);
@@ -520,7 +518,6 @@ PRIVATE void putmodule(char *fname, char *aname)
 PUBLIC void import_counter(char *name, int iseg, char *ifname, char *ianame,
 			   int dseg, char *dfname, char *daname)
 {
-	++warncount;
 	refer();
 	putstr("warning: ");
 	putstr(name);
@@ -643,7 +640,6 @@ PUBLIC void size_error(int seg, bin_off_t count, bin_off_t size)
 
 PUBLIC void warning(char *message)
 {
-	++warncount;
 	refer();
 	putstr("warning: ");
 	putstrn(message);

@@ -165,7 +165,6 @@ PRIVATE int npieces;
 PRIVATE long dot;
 PRIVATE int pass;
 PRIVATE struct osect *cursect;	/* section being laid out */
-PRIVATE struct osect *lastsect;	/* last section laid out */
 PRIVATE int sepid_option;
 PRIVATE int binary_output;
 PRIVATE long curfill;			/* fill byte for gaps here */
@@ -1702,7 +1701,6 @@ PRIVATE void layout_section(struct osect *sect)
 	    && sect->lma + sect->size > sect->lmaregion->cursor)
 		sect->lmaregion->cursor = sect->lma + sect->size;
 	cursect = NULL;
-	lastsect = sect;
 }
 
 PRIVATE void layout_pass(void)
@@ -1723,7 +1721,6 @@ PRIVATE void layout_pass(void)
 		r->len = eval(r->length);
 		r->cursor = r->org;
 	}
-	lastsect = NULL;
 	for (s = top; s != NULL; s = s->next)
 		if (s->kind == S_SECTION)
 			layout_section(s->sect);
