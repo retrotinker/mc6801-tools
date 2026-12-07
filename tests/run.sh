@@ -307,6 +307,10 @@ echo $? > warn-on.rc
 "$AS" -w -o warn-off.o -l warn-off.lst "$tests"/src/warn.s > warn-off.out 2>&1
 echo $? > warn-off.rc
 rm -f warn-on.o warn-off.o
+# * comments in the first column are quiet: nothing printed
+"$AS" -o starcomm-q.o "$tests"/src/starcomm.s > starcomm.out 2>&1
+echo $? > starcomm.rc
+rm -f starcomm-q.o
 
 # the HD6301 (tests/hd6301): its instructions in every form, assembled
 # with -c 6301 (the object's revision byte, 2, marks the processor), and
