@@ -39,9 +39,12 @@ build/%.md: man/%.1
 $(AS01):
 	$(MAKE) -C ../as
 
-install-man: $(MANPAGES)
+# sim6801's page is in sim6801/ with the rest of the simulator (MIT)
+SIMMAN	= ../sim6801/docs/man/sim6801.1
+
+install-man: $(MANPAGES) $(SIMMAN)
 	install -d $(DESTDIR)$(MANDIR)/man1
-	install -m 644 $(MANPAGES) $(DESTDIR)$(MANDIR)/man1
+	install -m 644 $(MANPAGES) $(SIMMAN) $(DESTDIR)$(MANDIR)/man1
 	ln -sf objdump01.1 $(DESTDIR)$(MANDIR)/man1/nm01.1
 	ln -sf objdump01.1 $(DESTDIR)$(MANDIR)/man1/size01.1
 

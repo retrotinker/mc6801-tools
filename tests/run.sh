@@ -19,10 +19,10 @@ LD=$top/ld/ld01
 AR=$top/ar/ar01
 OD=$top/ld/objdump01
 OC=$top/ld/objcopy01
-# the MC6801 simulator, from the sim6801 project
-# (https://github.com/retrotinker/sim6801), 1.1.0 or later (-c 6800)
-SIM=$(command -v "${SIM6801:-sim6801}") || {
-	echo "${SIM6801:-sim6801} not found (https://github.com/retrotinker/sim6801)" >&2
+# the MC6801 simulator built in sim6801/, or $SIM6801 (a path, or a
+# name on PATH)
+SIM=$(command -v "${SIM6801:-$top/sim6801/build/sim6801}") || {
+	echo "${SIM6801:-$top/sim6801/build/sim6801} not found (make builds it)" >&2
 	exit 2
 }
 CASDEC=$tests/sim/casdec
