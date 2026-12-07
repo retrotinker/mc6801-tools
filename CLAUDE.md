@@ -36,8 +36,8 @@ run programs on (MIT; see [sim6801](#sim6801)). GitHub:
 `ld/m6801ops.c`/`.h` (the instruction table objdump01 decodes with) is
 compiled into `sim6801` too (`sim6801/Makefile`), so the simulator and
 `objdump01 -d` decode every opcode as `as01` encodes it (`allops.s`
-checks it). Until 2.5.0 sim6801 had a copy of it. The cycle tables and
-the MC6800's subset are in `sim6801.c`, not in the shared table.
+checks it). The cycle tables and the MC6800's subset are in
+`sim6801.c`, not in the shared table.
 Both files carry an MIT notice (the sim6801 subpackage is MIT, and the
 main package's `License:` includes MIT for them): keep it.
 
@@ -95,12 +95,9 @@ other's tests rebuilt for this CPU to see whether the bug is here too.
   and without `-c 6800`), ld01's marks and `-c` (`libm00.a` with an
   MC6801 member, linked and not; HD6301 modules; an unknown revision 3),
   objdump01's `CPU` lines and `-d` (`m00fcb.s`).
-* sim6801 runs programs (S-records, Intel hex, raw binary; until 2.3.0
-  it was `tests/sim/sim6801.c` here, then its own project, back in
-  `sim6801/` with its history since 2.5.0; its old options and output
-  without `--io` are kept): the demo, the manual's ROM example, `arith.s`/`branch.s`/
-  `stack.s`/`hd6301.s` (values worked out from the data sheets, in their
-  `; expect` comments; `hd6301.s` on `sim6801 -c 6301`, `m6800.s` (CPX's
+* sim6801 runs programs (S-records, Intel hex, raw binary): the demo,
+  the manual's ROM example, `arith.s`/`branch.s`/`stack.s`/`hd6301.s`
+  (values worked out from the data sheets, in their `; expect` comments; `hd6301.s` on `sim6801 -c 6301`, `m6800.s` (CPX's
   MC6800 flags) on `sim6801 -c 6800`; `longbr.s` runs
   every long branch taken and not taken in both forms, and its listing
   is kept to show the forms), and `allops.s`
@@ -284,11 +281,9 @@ diff, and every intermediate left in `sim6801/build/tests/`):
   (`spectool -g`), build the source RPM and rebuild it in mock
   (`%check` runs `make check`), `rpmlint` (expect no errors or
   warnings) → `gh release create` with notes (incompatible changes
-  first, compare link) and the x86_64, noarch `-doc` and source RPMs.
-  Releases through 2.2.1 were built for Fedora 44
-  (`mock -r fedora-44-x86_64`); 2.2.2's for Fedora 45, the host's;
-  2.3.0's for both (one source RPM, rebuilt in mock for each). Since
-  2.5.0 the release has the `sim6801` x86_64 RPM too.
+  first, compare link) and the RPMs. Releases are built for Fedora 44
+  and 45 (`mock -r fedora-4X-x86_64` for each), with, for each, the
+  x86_64, noarch `-doc`, `sim6801` x86_64 and source RPMs.
 
 ## Key decisions and behavior
 
@@ -392,13 +387,9 @@ diff, and every intermediate left in `sim6801/build/tests/`):
 
 Planned features are in `TODO`; these are about the project itself.
 
-* retrotinker/sim6801 (the standalone project, last release 1.1.0) is
-  to be archived, with a note that sim6801 lives here, after 2.5.0 is
-  released; plm01's `BuildRequires: sim6801 >= 1.0.0` and
-  `Recommends: sim6801` keep working with the subpackage.
-
 * Fedora: COPR first (needs the maintainer's Fedora account), then the
   official package once the licensing is confirmed (spec `License:`
-  is `GPL-2.0-only AND GPL-2.0-or-later AND LGPL-2.0-or-later`).
+  is `GPL-2.0-only AND GPL-2.0-or-later AND LGPL-2.0-or-later AND MIT`;
+  the `sim6801` subpackage's is `MIT`).
 * Optionally, check the demo in a real MC-10 emulator (MAME needs the
   MC-10 ROM, from the maintainer).
