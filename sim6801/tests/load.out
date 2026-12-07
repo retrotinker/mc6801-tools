@@ -1,0 +1,7 @@
+branch to itself at 1014 after 11 instructions
+A=77 B=00 X=3344 SP=00FF CC=D0
+0080: 5A 11 77 00
+1100: 77 98
+F000: 86 5A
+FFFE: 00 00
+rc=0

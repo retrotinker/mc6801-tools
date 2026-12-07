@@ -1,0 +1,10 @@
+OK irq
+OK nmi
+OK nmi before irq
+OK swi
+OK timer
+OK timer nmi
+OK wai
+OK wai with i set: nmi
+OK branch to itself with the timer running
+rc=0

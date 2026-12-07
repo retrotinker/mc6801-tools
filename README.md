@@ -2,8 +2,8 @@
 
 Unix-style development tools for the Motorola MC6801 and MC6803
 microprocessors, and for machines built around them such as the Tandy
-MC-10: an assembler, a linker, a librarian, and tools to inspect and
-convert the results.
+MC-10: an assembler, a linker, a librarian, tools to inspect and
+convert the results, and a simulator to run them in tests.
 
 | Tool | Does |
 |:-----|:-----|
@@ -12,6 +12,7 @@ convert the results.
 | `ar01` | Builds and maintains libraries of object modules |
 | `objdump01` | Shows what's in object files, libraries and executables, including a disassembly; also installed as `nm01` and `size01` |
 | `objcopy01` | Converts a program to S-records, Intel hex, a raw binary, or an MC-10 cassette file or audio |
+| `sim6801` | Runs MC6801, HD6301 and MC6800 programs with no display, for automated tests (see [sim6801/README.md](sim6801/README.md)) |
 
 ## Features
 
@@ -32,27 +33,33 @@ convert the results.
   more than its processor has.
 * **Uninitialized data** (`.BSS`, common blocks) takes no space in the
   program file.
+* **A simulator for tests.** `sim6801` loads S-records, Intel hex or
+  raw binaries and reports where and why the program stopped, with the
+  registers and memory; or, with `--io`, gives it sim6809's I/O block
+  (character I/O, exit status, interrupts, a timer and a cycle counter),
+  with each processor's cycle counts from its data sheet.
 * **Tested by running.** `make check` compares over 500 outputs of the
-  tools with references, and runs programs that the tools build on the
-  [sim6801](https://github.com/retrotinker/sim6801) MC6801 simulator,
-  including cassette files decoded as the MC-10 would load them.
+  tools with references, and runs programs that the tools build on
+  `sim6801`, including cassette files decoded as the MC-10 would load
+  them; then it runs the simulator's own tests.
 
 ## Installing
 
 Fedora packages are attached to each
 [release](https://github.com/retrotinker/mc6801-tools/releases):
-`mc6801-tools` (the tools and their man pages) and `mc6801-tools-doc`
-(the user's manual and a demo program).
+`mc6801-tools` (the tools and their man pages), `mc6801-tools-doc`
+(the user's manual and a demo program) and `sim6801` (the simulator,
+its man page and manual).
 
 To build from source, you need a C compiler and `make`:
 
     make
-    make check          # optional: the regression tests (need sim6801 1.1.0)
+    make check          # optional: the regression tests (need python3, groff)
     sudo make install
 
-This installs the tools in `/usr/local/m6801-tools`, so add that to
-your `PATH`, and the man pages in `/usr/local/share/man`. Set `PREFIX`
-and `MANDIR` to install elsewhere.
+This installs the tools (with `sim6801`) in `/usr/local/m6801-tools`,
+so add that to your `PATH`, and the man pages in `/usr/local/share/man`.
+Set `PREFIX` and `MANDIR` to install elsewhere.
 
 ## An example
 
@@ -98,8 +105,10 @@ and a library.
   ROM program, with every instruction's opcodes. (`make -C doc` rebuilds
   it, with `pandoc` and LaTeX.)
 * `doc/man/`: the manual pages, installed by `make install`.
+* `sim6801/docs/sim6801.pdf`: the simulator's manual, and
+  `sim6801/docs/man/sim6801.1` its manual page.
 * `doc/design/`: the design documents for linker scripts, direct-page
-  addressing and the 2.0 layout.
+  addressing, the 2.0 layout and the MC6800.
 * `doc/history/`: the
   [blog post](doc/history/2024-01-expanded-tool-demo.md) that
   introduced the tools' modules, libraries and start-up code in 2024.
@@ -121,4 +130,6 @@ in the
 
 GNU General Public License, version 2 (see `COPYING`); a few files are
 under the GPL version 2 or later, or the LGPL version 2 or later, as
-their notices say.
+their notices say. The simulator, `sim6801/`, is under the MIT license
+(see `sim6801/LICENSE`), as is the instruction table it shares with
+`objdump01`, `ld/m6801ops.c` and `ld/m6801ops.h`.

@@ -5,11 +5,6 @@ on:
     branches: [master]
   pull_request:
 
-env:
-  # the RPM job's MC6801 simulator: sim6801's release (the check jobs
-  # build its master); change it when the spec's BuildRequires moves
-  SIM6801_RPM: https://github.com/retrotinker/sim6801/releases/download/v1.1.0/sim6801-1.1.0-1.fc45.x86_64.rpm
-
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -20,27 +15,23 @@ jobs:
     name: check (${{ matrix.cc }})
     steps:
       - uses: actions/checkout@v7
-      # the tests run programs on sim6801: its current master, so a
-      # simulator change that breaks these tests shows here
-      - uses: actions/checkout@v7
-        with:
-          repository: retrotinker/sim6801
-          path: sim6801
-      - name: Build sim6801
-        run: |
-          make -C sim6801 CC=${{ matrix.cc }}
-          echo "$GITHUB_WORKSPACE/sim6801/build" >> "$GITHUB_PATH"
+      - name: Install groff
+        # (sim6801's man suite formats its page; python3 is on the image)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends groff-base
       - name: Build, with warnings as errors
         # (the code has none: keep it so)
         run: make CC=${{ matrix.cc }} CFLAGS="-O2 -Wall -Werror"
       - name: Run the regression tests
+        # (on the sim6801 built in the tree, then sim6801's own tests)
         run: make CC=${{ matrix.cc }} check
       - name: Keep the test outputs if they differ
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: test-outputs-${{ matrix.cc }}
-          path: tests/out/
+          path: |
+            tests/out/
+            sim6801/build/tests/
 
   rpm:
     # the Fedora packages, as a release builds them (but from this commit's
@@ -52,7 +43,7 @@ jobs:
     steps:
       - name: Install the packaging tools
         # (rpmlint parses the spec in en_US.UTF-8, which the image lacks)
-        run: dnf -y install git-core rpm-build rpmlint gcc make glibc-langpack-en "$SIM6801_RPM"
+        run: dnf -y install git-core rpm-build rpmlint gcc make python3 groff-base glibc-langpack-en
       - uses: actions/checkout@v7
       - name: Build the RPMs
         shell: bash
