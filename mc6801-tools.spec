@@ -1,5 +1,5 @@
 Name:           mc6801-tools
-Version:        2.5.0
+Version:        2.5.1
 Release:        1%{?dist}
 Summary:        Assembler, linker and binary utilities for the Motorola MC6801
 
@@ -114,6 +114,12 @@ test -s demo-check/main.wav
 %{_mandir}/man1/sim6801.1*
 
 %changelog
+* Tue Dec 08 2026 John W. Linville <linville@tuxdriver.com> - 2.5.1-1
+- Update to 2.5.1: as01 no longer prints each * comment line (a * in
+  the first column) as it assembles; objdump01 -d doesn't decode an
+  instruction across a label (data just before code no longer swallows
+  the code's first bytes)
+
 * Sun Dec 06 2026 John W. Linville <linville@tuxdriver.com> - 2.5.0-1
 - Update to 2.5.0: sim6801, the MC6801/HD6301/MC6800 simulator the tests
   run programs on, is part of mc6801-tools again (it was its own project,
