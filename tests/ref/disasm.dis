@@ -10,5 +10,6 @@ SEG 0
 000e  b6 00 80           ldaa   >$0080
 0011  b6                 fcb    $b6
 SEG 1
-0000  39        sub1     rts
+0000  86                 fcb    $86
+0001  39        sub1     rts
 

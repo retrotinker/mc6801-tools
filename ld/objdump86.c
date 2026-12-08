@@ -1285,10 +1285,13 @@ void disassemble(struct dcode *dc)
 		/* the operand that may be relocated: after the HD6301's
 		   mask, which can't be */
 		at = op->mode == M_BITDIR || op->mode == M_BITIDX ? 2 : 1;
+		/* every byte loaded, a relocation only on the operand, and
+		   no label inside */
 		for (k = 1; ok && k < n; k++)
 			if (!dc->have[i + k]
 			    || (dc->rel[i + k] && (k != at || dc->rel[i + k]->size
-						   != n - at)))
+						   != n - at))
+			    || dlabel(dc->seg, addr + k, 1))
 				ok = 0;
 		if (!ok) {		/* not an instruction: data */
 			sprintf(operand, "$%02x", dc->bytes[i]);

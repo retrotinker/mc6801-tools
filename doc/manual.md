@@ -1302,7 +1302,8 @@ SEG 0
 
 The disassembler can't tell data from code, so the string `ONE` at
 `msg_one` comes out partly as instructions (`4f` is `clra`), and
-partly as `fcb` where its bytes aren't opcodes. In an executable, the
+partly as `fcb` where its bytes aren't opcodes (or where an instruction
+would run into a label). In an executable, the
 code is at its linked addresses, with labels from the symbol table, and
 calls and branches are shown by name:
 

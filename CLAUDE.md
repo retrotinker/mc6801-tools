@@ -371,7 +371,8 @@ diff, and every intermediate left in `sim6801/build/tests/`):
   the member; an import of a symbol no module defines (`__end`, which
   the script defines) doesn't link the importer's module chain.
   `KEEP(*(COMMON))` keeps only modules with common blocks.
-* `objdump01 -d` disassembles (data shown as `fcb`/`fdb`/`rmb`).
+* `objdump01 -d` disassembles (data shown as `fcb`/`fdb`/`rmb`; an
+  instruction that would run into a label is `fcb` too, as objdump09's).
 * `objcopy01` works out the layout once in `main()`: the text's bytes
   (`textsize`: less ld01's padding where the data was linked), where the
   text and data go (`textaddr`/`dataaddr`; data linked just after the
