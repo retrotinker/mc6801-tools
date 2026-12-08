@@ -131,6 +131,17 @@ link d0		-M -T 0x1000 -D0 plain.o
 link endimp	-m -M endmain.o endlib.a
 link keepcom	-m -M -S keepcom.ld endmain.o endlib.a
 rm -f endlib.a
+# a symbol the script (or -A) assigns satisfies an import: the module
+# that defines it too isn't linked for it, from a library or named on
+# the command line; one linked for another symbol is an error (as
+# ld09's, in mc6809-tools)
+"$AR" rc asglib.a asgdef.o 2>> ar.err
+link asg-lib	-m -M -S asg.ld asgmain.o asglib.a
+link asg-obj	-m -S asg.ld asgmain.o asgdef.o
+link asg-A	-m -T 0x1000 -A value=0x4000 asgmain.o asglib.a
+"$OD" -n asg-lib.out | grep -w value > asg-lib.nm
+link err-asg	-S asg.ld asgmain2.o asglib.a
+rm -f asglib.a
 
 # ROM layout: MEMORY, AT>, NOLOAD, KEEP, FILL, BYTE, WORD, ASSERT,
 # INCLUDE, and the __name_load symbols

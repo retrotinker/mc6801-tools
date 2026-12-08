@@ -1,0 +1,11 @@
+00001                   ; asgdef.s - defines value, which a script may assign instead, and other
+00002 0000              	.TEXT
+00003                   	EXPORT	value, other
+00004 0000          01  value	FCB	1
+00005 0001          02  other	FCB	2
+
+Symbols:
+other                       0 0001 R E value                       0 0000 R E 
+
+00000 errors
+00000 warnings

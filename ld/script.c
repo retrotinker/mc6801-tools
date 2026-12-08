@@ -143,6 +143,8 @@ struct ssym {
 	long value, pvalue;
 	int order;			/* order of first assignment */
 	struct symstruct *symptr;	/* the import it satisfies */
+	struct modstruct *importer;	/* the first loaded module that
+					   imports it */
 };
 
 /* the script */
@@ -304,6 +306,16 @@ PRIVATE struct ssym *findssym(const char *s)
 		if (strcmp(ss->name, s) == 0)
 			return ss;
 	return NULL;
+}
+
+/* the script (or -A) assigns name with a plain assignment, which
+   satisfies an import of it: the module that defines it isn't linked
+   for that (it would be a second definition) */
+PUBLIC int script_assigns(char *name)
+{
+	struct ssym *ss = findssym(name);
+
+	return ss != NULL && ss->plain;
 }
 
 PRIVATE struct ssym *ssym(const char *s)
@@ -1851,8 +1863,11 @@ PUBLIC void script_mark_imports(void)
 			for (symparray = modptr->symparray;
 			     (symptr = *symparray) != NUL_PTR; ++symparray)
 				if ((ss = findssym(symptr->name)) != NULL
-				    && !moddefined(symptr))
+				    && !moddefined(symptr)) {
 					ss->referenced = 1;
+					if (ss->importer == NULL)
+						ss->importer = modptr;
+				}
 
 	for (ss = ssyms; ss != NULL; ss = ss->next) {
 		symptr = findsym(ss->name);
@@ -1866,6 +1881,11 @@ PUBLIC void script_mark_imports(void)
 			/* the import is satisfied by the script, from any
 			   location counter; the value is set later */
 			ss->symptr = symptr;
+			/* (a module that defines it wasn't linked for it:
+			   the symbol goes with a loaded one, to be written) */
+			if (!(symptr->flags & I_MASK) && symptr->modptr != NULL
+			    && !symptr->modptr->loadflag)
+				symptr->modptr = ss->importer;
 			symptr->flags = E_MASK | (ss->class == C_ABS ? A_MASK
 						  : ss->class == C_DATA ? 3 : 0);
 		}

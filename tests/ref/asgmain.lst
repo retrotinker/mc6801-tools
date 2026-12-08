@@ -1,0 +1,14 @@
+00001                   ; asgmain.s - imports a symbol that asg.ld (or -A) assigns, which
+00002                   ; asgdef.s also defines
+00003                   	ENTRY	start
+00004 0000              	.TEXT
+00005                   	EXPORT	start
+00006                   	IMPORT	value
+00007 0000   CE   0000> start	LDX	#value
+00008 0003   39         	RTS
+
+Symbols:
+start                       0 0000 R N value                       0 0000 R I 
+
+00000 errors
+00000 warnings
