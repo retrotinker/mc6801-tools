@@ -1,5 +1,5 @@
 Name:           mc6801-tools
-Version:        2.5.1
+Version:        2.5.2
 Release:        1%{?dist}
 Summary:        Assembler, linker and binary utilities for the Motorola MC6801
 
@@ -114,6 +114,12 @@ test -s demo-check/main.wav
 %{_mandir}/man1/sim6801.1*
 
 %changelog
+* Tue Dec 08 2026 John W. Linville <linville@tuxdriver.com> - 2.5.2-1
+- Update to 2.5.2: ld01 doesn't link a module (a library member, or an
+  object file) for a symbol the linker script or -A assigns, which then
+  failed as "defined by both the script and" the module; the script's
+  value satisfies the import
+
 * Tue Dec 08 2026 John W. Linville <linville@tuxdriver.com> - 2.5.1-1
 - Update to 2.5.1: as01 no longer prints each * comment line (a * in
   the first column) as it assembles; objdump01 -d doesn't decode an
