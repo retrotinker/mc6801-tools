@@ -57,7 +57,7 @@ other's tests rebuilt for this CPU to see whether the bug is here too.
   `sim6801/` (which keeps its own flags: `-std=c11 -Wall -Wextra
   $(WERROR)`, `WERROR ?= -Werror`, `CFLAGS` default `-O2 -g`).
 * `make check`: builds the tools and `tests/sim/casdec`, runs
-  `tests/run.sh` (992 output files compared with `tests/ref`), whose
+  `tests/run.sh` (1021 output files compared with `tests/ref`), whose
   programs run on the in-tree `sim6801/build/sim6801` (`SIM6801=`, a
   path or a name on PATH, picks another), then `make -C sim6801 test`
   (sim6801's own suites: sim 34, man 1; they need python3 and groff).
@@ -297,7 +297,12 @@ diff, and every intermediate left in `sim6801/build/tests/`):
   (file-level form only); initialized data in a `NOLOAD` section is an
   error. The layout is repeated until it settles; an error only an early
   pass has (a forward reference) isn't reported (`layout_error()`).
-  The a.out's bounds come from non-empty sections only.
+  The a.out's bounds come from non-empty sections only. A symbol a
+  script (or `-A`) assigns plainly satisfies imports before modules are
+  chosen: `linkrefs()` doesn't follow an import to its definer
+  (`script_assigns()`), and the symbol is written with its first
+  loaded importer (`ss->importer`); a definer linked for another symbol
+  is "defined by both" (`asg-*`, `err-asg`; ld09 has the same).
 * **Direct page** (`doc/design/direct-page.md`): `DPAGE n` makes counter
   n page-zero data; one-byte relocations are range-checked by `ld01`
   (`checkbyte()`; and by `as01` for local/absolute values); 8-bit

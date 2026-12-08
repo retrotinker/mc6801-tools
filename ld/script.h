@@ -22,6 +22,7 @@ void script_write_data P((void (*out) (bin_off_t offset, char *buf,
 void script_roots P((void (*link) (struct modstruct *modptr)));
 #endif
 int script_value P((char *name, bin_off_t *value));	/* if assigned */
+int script_assigns P((char *name));	/* name = expr, or -A */
 void script_convert P((char *outfilename, bin_off_t entry));
 
 extern int script_binary;		/* no header: binary, srec or ihex */

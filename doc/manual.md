@@ -1758,7 +1758,10 @@ S903E0001C
 
 A script can define symbols that modules import:
 
-* `name = expression;` always defines `name`.
+* `name = expression;` always defines `name`. Modules that import it
+  use this definition, so a module that defines it too (a library
+  member, or an object file) isn't linked for it; if it is linked for
+  something else, the two definitions are an error.
 * `PROVIDE(name = expression);` defines it only if a module imports it
   and no module defines it.
 * `HIDDEN(name = expression);` defines a symbol for the script's own

@@ -1,0 +1,2 @@
+asgmain         +asgmain.o
+asgdef          -asglib.a(asgdef.o)

@@ -381,6 +381,9 @@ Output sections and symbol assignments, in order.
 .TP
 .IB symbol " = " expression ;
 Define a symbol.
+A module that imports it uses this definition, so a module that defines
+it too (a library member, or an object file) isn't linked for it; one
+linked for another symbol is an error (two definitions).
 .TP
 .BI PROVIDE( symbol " = " expression );
 Define it only if a linked module imports it and no module defines it.

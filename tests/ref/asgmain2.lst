@@ -1,0 +1,16 @@
+00001                   ; asgmain2.s - also imports another symbol of asgdef.s, which links it:
+00002                   ; its definition of value, beside the script's, is then an error
+00003                   	ENTRY	start
+00004 0000              	.TEXT
+00005                   	EXPORT	start
+00006                   	IMPORT	value, other
+00007 0000   CE   0000> start	LDX	#value
+00008 0003   CE   0000> 	LDX	#other
+00009 0006   39         	RTS
+
+Symbols:
+other                       0 0000 R I start                       0 0000 R N 
+value                       0 0000 R I 
+
+00000 errors
+00000 warnings

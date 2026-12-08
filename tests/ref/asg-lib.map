@@ -1,0 +1,9 @@
+asgmain         +asgmain.o
+asgdef          -asglib.a(asgdef.o)
+Section         Address  Size     Load
+.text           00001000 00000004
+    00001000 00000004 asgmain.o(LOC0)
+.data           00001004 00000000
+
+             asgmain                 start  0  00001000  R N
+             asgmain                 value  0  00004000  A
